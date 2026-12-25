@@ -49,8 +49,11 @@ import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.HealthAndSafety
+import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.RateReview
 import androidx.compose.material.icons.outlined.ShortText
 import androidx.compose.material.icons.outlined.Terminal
@@ -121,6 +124,16 @@ private fun slashEntries(state: ChatUiState): List<SlashEntry> {
         val ownGoal = state.skills.any { it.enabled && it.name == "goal" } || state.snippets.any { it.name.equals("goal", ignoreCase = true) }
         val ownReview = state.skills.any { it.enabled && it.name == "review" } || state.snippets.any { it.name.equals("review", ignoreCase = true) }
         buildList {
+            // Chat chats only offer the words their send() handles; Code keeps all.
+            if (state.conversation.isChat) {
+                add(SlashEntry(SlashCommands.LEARN_COMMAND, s(R.string.learn_command_title), s(R.string.slash_learn_hint),
+                    SlashCommands.Kind.LEARN, Icons.Outlined.School, s(R.string.slash_usage_learn)))
+                add(SlashEntry(SlashCommands.UNRESTRICTED_COMMAND, s(R.string.unrestricted_command_title), s(R.string.slash_unrestricted_hint),
+                    SlashCommands.Kind.UNRESTRICTED, Icons.Outlined.LockOpen, s(R.string.slash_usage_unrestricted)))
+                add(SlashEntry(SlashCommands.GROUP_COMMAND, s(R.string.group_command_title), s(R.string.slash_group_hint),
+                    SlashCommands.Kind.GROUP, Icons.Outlined.Groups, s(R.string.slash_usage_group)))
+                return@buildList
+            }
             if (!ownGoal) add(SlashEntry(SlashCommands.GOAL_COMMAND, s(R.string.goal_command_title), s(R.string.slash_goal_hint),
                 SlashCommands.Kind.GOAL, Icons.Outlined.Flag, s(R.string.slash_usage_goal)))
             add(SlashEntry("/plan", s(R.string.slash_plan_title), s(R.string.slash_plan_hint), SlashCommands.Kind.PLAN,

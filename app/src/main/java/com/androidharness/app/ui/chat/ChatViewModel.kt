@@ -215,6 +215,16 @@ data class ChatUiState(
     val modeToast: String? = null,
     /** Non-null while the /goal sheet is open; the text fills its goal field when no goal is set. */
     val goalSheetDraft: String? = null,
+    /** Non-null while the /learn sheet is open; the text fills its topic field. */
+    val learnSheetDraft: String? = null,
+    /** Learned topics on this device, newest first, for the learn sheet and its export actions. */
+    val learnPacks: List<LearnPackUi> = emptyList(),
+    /** True while the group sheet is open (create, or edit the current chat's group). */
+    val showGroupSheet: Boolean = false,
+    /** Unrestricted effectively on for this chat: per-chat override, else the global switch. */
+    val unrestrictedEffective: Boolean = false,
+    /** A /unrestricted toggle is waiting for fingerprint/PIN approval in the UI. */
+    val unrestrictedAuthRequest: Boolean = false,
     /** Workspace .harness/mcp.json server names awaiting user approval before a run. */
     val pendingWorkspaceMcp: List<com.androidharness.app.tools.mcp.TrustPrompt>? = null,
     /** Files an undo, edit or retry would replace although something else changed them; non-null while asking. */
@@ -371,6 +381,14 @@ class ChatViewModel(
     private var pendingMcpWorkspace: com.androidharness.app.workspace.WorkspaceFs? = null
     private var pendingConfigFingerprint: String? = null
     private var startingRun = false
+    /** Last global unrestricted switch seen, for deriving the per-chat effective value. */
+    private var globalUnrestricted = false
+    /** A learn student turn queued behind its teacher plan turn; null when no handoff is pending. */
+    private var pendingLearnStudent: com.androidharness.app.data.LearnSession? = null
+    private var learnWatchJob: kotlinx.coroutines.Job? = null
+
+    private fun ChatUiState.withUnrestricted(): ChatUiState =
+        copy(unrestrictedEffective = conversation.unrestricted ?: globalUnrestricted)
     /** The undo or resend waiting on the changed files dialog, and the edit to reopen if it is cancelled. */
     private var pendingRestore: (suspend (com.androidharness.app.agent.RunManager.ChangedFilesChoice) -> String?)? = null
     private var pendingRestorePaths: Set<String> = emptySet()
@@ -545,8 +563,9 @@ class ChatViewModel(
         }
         viewModelScope.launch {
             c.settings.settings.collect {
+                globalUnrestricted = it.unrestrictedMode
                 _state.update { st -> st.copy(showLiveCode = it.showLiveCode, showTodoList = it.showTodoList,
-                    streamStallTimeoutSeconds = it.streamStallTimeoutSeconds, readImageText = it.readImageText) }
+                    streamStallTimeoutSeconds = it.streamStallTimeoutSeconds, readImageText = it.readImageText).withUnrestricted() }
             }
         }
         viewModelScope.launch {
@@ -647,7 +666,7 @@ class ChatViewModel(
                     _state.update {
                         it.copy(sessionTitle = s.title, usage = s.toUsageStats(),
                             conversation = if (it.conversationSaving) it.conversation else
-                                com.androidharness.app.data.ConversationConfig.decode(s.conversationJson), conversationReady = true)
+                                com.androidharness.app.data.ConversationConfig.decode(s.conversationJson), conversationReady = true).withUnrestricted()
                     }
                 }
             }
@@ -923,7 +942,14 @@ class ChatViewModel(
         // File-only sends are legitimate: the attachments carry the message.
         if (trimmed.isEmpty() && _state.value.fileAttachments.isEmpty() && _state.value.attachments.isEmpty()) return false
 
-        val resolved = if (trimmed.startsWith("/") && !_state.value.conversation.isChat) {
+        // Chat learns the same slash words Code knows for studying, the
+        // unrestricted switch and groups; everything else stays plain text.
+        val chatSlash = _state.value.conversation.isChat && run {
+            val lower = trimmed.lowercase()
+            lower.startsWith(SlashCommands.LEARN_COMMAND) || lower.startsWith(SlashCommands.UNRESTRICTED_COMMAND) ||
+                lower.startsWith(SlashCommands.GROUP_COMMAND)
+        }
+        val resolved = if (trimmed.startsWith("/") && (!_state.value.conversation.isChat || chatSlash)) {
             SlashCommands.resolve(
                 input = trimmed,
                 skillNames = chatSkills().slashNames(),
@@ -996,6 +1022,12 @@ class ChatViewModel(
             }
             SlashCommands.Kind.BTW -> return askAside(resolved.sideQuestion.orEmpty())
             SlashCommands.Kind.GOAL -> return handleGoal(resolved.goalArgument.orEmpty())
+            SlashCommands.Kind.LEARN -> return handleLearn(resolved.learnArgument.orEmpty())
+            SlashCommands.Kind.UNRESTRICTED -> return toggleUnrestrictedFromSlash()
+            SlashCommands.Kind.GROUP -> {
+                _state.update { it.copy(showGroupSheet = true) }
+                return true
+            }
             SlashCommands.Kind.UNKNOWN -> {
                 _state.update { it.copy(error = resolved.error) }
                 return false
@@ -1038,7 +1070,46 @@ class ChatViewModel(
             }
             return true
         }
-        return dispatchAgentText(agentText, steering)
+        // Group chats: @Name talks to that bot, anything else talks to the
+        // leader (who may consult the others). Queued messages keep the
+        // leader route; speaker/model routing applies to immediate sends.
+        val routed = if (resolved.kind == SlashCommands.Kind.PLAIN) groupRoute(agentText)
+            else GroupRoute(agentText, null, null, null)
+        return dispatchAgentText(routed.text, steering, routed.speakerId, routed.speakerName, routed.modelOverride)
+    }
+
+    private data class GroupRoute(
+        val text: String,
+        val speakerId: String?,
+        val speakerName: String?,
+        val modelOverride: com.androidharness.app.data.ModelShortcut?,
+    )
+
+    private fun memberOverride(member: com.androidharness.app.data.BotMember?): com.androidharness.app.data.ModelShortcut? {
+        val providerId = member?.providerId ?: return null
+        val model = member.model?.takeIf { it.isNotBlank() }
+            ?: _state.value.providers.firstOrNull { it.id == providerId }?.model
+            ?: return null
+        return com.androidharness.app.data.ModelShortcut(providerId, model)
+    }
+
+    private fun groupRoute(text: String): GroupRoute {
+        val group = _state.value.conversation.group ?: return GroupRoute(text, null, null, null)
+        val leader = group.leader()
+        if (com.androidharness.app.data.BotGroups.mentionsAll(text)) {
+            val clean = text.trimStart().drop(4).trim()
+            val asked = clean.ifBlank { text.trim() }
+            return GroupRoute(
+                "$asked\n\n(Consult every group member with ask_bot before answering, then synthesize the answers.)",
+                leader?.id, leader?.name, memberOverride(leader),
+            )
+        }
+        val hit = com.androidharness.app.data.BotGroups.mentionTarget(text, group)
+        if (hit != null) {
+            val (member, rest) = hit
+            return GroupRoute(rest.ifBlank { text }, member.id, member.name, memberOverride(member))
+        }
+        return GroupRoute(text, leader?.id, leader?.name, memberOverride(leader))
     }
 
     /**
@@ -1232,7 +1303,263 @@ class ChatViewModel(
         updateGoal({ null }) { _state.update { it.copy(error = null, goalSheetDraft = null, modeToast = c.appContext.getString(R.string.goal_cleared)) } }
     }
 
-    private fun dispatchAgentText(agentText: String, steering: SteeringMode? = null): Boolean {
+    // ------------------------------------------------------------------
+    // /learn: autonomous browser study that saves notes to the on-device
+    // knowledge library. Unrestricted mode, group chats and the APK
+    // download card live with it (same chat chrome).
+    // ------------------------------------------------------------------
+
+    private fun handleLearn(topic: String): Boolean {
+        if (topic.isBlank()) {
+            refreshLearnPacks()
+            _state.update { it.copy(learnSheetDraft = "") }
+            return true
+        }
+        startLearning(topic, com.androidharness.app.data.LearnDepth.STANDARD)
+        return true
+    }
+
+    /** Saved packs, newest first, for the learn sheet and finish notes. */
+    fun refreshLearnPacks() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val packs = runCatching { c.learnStore.loadAll() }.getOrDefault(emptyList())
+                .map { LearnPackUi(it.topic, it.slug, it.notes.size, it.updatedAt) }
+                .sortedByDescending { it.updatedAt }
+            _state.update { it.copy(learnPacks = packs) }
+        }
+    }
+
+    fun dismissLearnSheet() {
+        _state.update { it.copy(learnSheetDraft = null) }
+    }
+
+    /** Starts (or restarts) a study session on this chat from the learn sheet. */
+    fun startLearning(topic: String, depth: com.androidharness.app.data.LearnDepth) {
+        val clean = topic.trim()
+        if (clean.isBlank()) {
+            _state.update { it.copy(error = "Name a topic to learn, like: learn Rust") }
+            return
+        }
+        val task = com.androidharness.app.data.LearnSession(
+            topic = clean,
+            slug = com.androidharness.app.data.LearnKnowledge.slugify(clean),
+            pages = depth.pages,
+        )
+        pendingLearnStudent = null
+        learnWatchJob?.cancel()
+        _state.update { it.copy(learnSheetDraft = null, modeToast = "Learning: $clean — Stop anytime") }
+        saveConversationConfig(
+            mutate = { it.copy(learn = task, group = null) },
+            onDone = { chatLearningStart(task) },
+        )
+    }
+
+    /** Stops studying: the saved notebook stays; new research is no longer forced. */
+    fun stopLearning(toast: String = "Learning stopped. Saved notes stay in your library.") {
+        pendingLearnStudent = null
+        learnWatchJob?.cancel()
+        val current = _state.value.conversation
+        if (current.learn == null) return
+        saveConversationConfig(
+            mutate = { it.copy(learn = null) },
+            onDone = { _state.update { it.copy(modeToast = toast) } },
+        )
+    }
+
+    private fun chatLearningStart(task: com.androidharness.app.data.LearnSession) {
+        if (localModelNeedsTeacher()) {
+            pendingLearnStudent = task
+            _state.update {
+                it.copy(modeToast = "A strong model is planning the study; your ${localModelShortName()} then studies it in its own browser")
+            }
+            dispatchAgentText(com.androidharness.app.data.LearnKnowledge.teacherPlanPrompt(task))
+        } else {
+            dispatchAgentText(com.androidharness.app.data.LearnKnowledge.kickoff(task))
+        }
+    }
+
+    /**
+     * True when this chat runs a local model while a different, online
+     * provider is available to plan the study. The teacher only writes the
+     * plan; the student does the browsing and note-taking itself.
+     */
+    private fun localModelNeedsTeacher(): Boolean {
+        val s = _state.value
+        if (!com.androidharness.app.local.LocalModelCatalog.isLocal(s.activeProvider?.id.orEmpty())) return false
+        return s.providers.any { it.id != s.activeProvider?.id && !com.androidharness.app.local.LocalModelCatalog.isLocal(it.id) && it.enabled }
+    }
+
+    private fun localModelShortName(): String {
+        val model = _state.value.activeProvider?.model.orEmpty()
+        return model.substringAfterLast('/').substringBeforeLast('.').ifBlank { "local model" }
+    }
+
+    /**
+     * Runs after each finished turn: a small local student starts when the
+     * teacher's plan lands, and an already-studying chat reports progress.
+     */
+    private fun onTurnFinishedForLearn() {
+        val student = pendingLearnStudent ?: return
+        if (sessionId == null || _state.value.conversation.learn?.slug != student.slug) {
+            pendingLearnStudent = null
+            return
+        }
+        // The teacher's plan is the latest assistant message; hand it to the
+        // student as its study guide, then clear the latch.
+        val plan = viewModelScope
+        pendingLearnStudent = null
+        viewModelScope.launch {
+            val sid = sessionId ?: return@launch
+            val latest = runCatching { c.sessions.messages(sid) }.getOrDefault(emptyList())
+                .lastOrNull { it.role == Role.ASSISTANT && !it.isToolCall && it.text.isNotBlank() }
+            val guide = latest?.text?.takeIf { it.isNotBlank() }
+            val prompt = if (guide != null) {
+                com.androidharness.app.data.LearnKnowledge.kickoff(student) + "\n\n# Your teacher's study plan\n$guide"
+            } else {
+                com.androidharness.app.data.LearnKnowledge.kickoff(student)
+            }
+            dispatchAgentText(prompt)
+        }
+    }
+
+    /** Exports one pack to cache/learn-export for the share sheet. */
+    fun exportLearnPack(slug: String, training: Boolean, onReady: (java.io.File) -> Unit) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val file = runCatching { c.learnStore.exportFile(slug, training) }.getOrNull()
+            if (file != null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onReady(file) }
+            else _state.update { it.copy(error = "That pack could not be exported") }
+        }
+    }
+
+    /** Deletes one learned topic from the on-device library. */
+    fun deleteLearnPack(slug: String) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { c.learnStore.delete(slug) }
+            refreshLearnPacks()
+        }
+    }
+
+    /** /unrestricted from the composer: always asks for approval before flipping. */
+    private fun toggleUnrestrictedFromSlash(): Boolean {
+        _state.update { it.copy(learnSheetDraft = null, goalSheetDraft = null, unrestrictedAuthRequest = true) }
+        return true
+    }
+
+    /**
+     * Applies an already-approved unrestricted toggle (the UI gates entry
+     * with biometric/PIN, like Full access). [value] null follows the global
+     * switch; the sheet's global switch writes the app setting instead.
+     */
+    fun setUnrestrictedApproved(value: Boolean?) {
+        _state.update { it.copy(unrestrictedAuthRequest = false) }
+        if (_state.value.conversationSaving) return
+        saveConversationConfig(
+            mutate = { it.copy(unrestricted = value) },
+            onDone = { _state.update { it.copy(modeToast = unrestrictedToast()) } },
+        )
+    }
+
+    fun dismissUnrestrictedAuth() {
+        _state.update { it.copy(unrestrictedAuthRequest = false) }
+    }
+
+    private fun unrestrictedToast(): String =
+        if (_state.value.unrestrictedEffective) {
+            "Unrestricted on for this chat: full access, direct answers, tools always on. " +
+                "Cloud providers still enforce their own policies."
+        } else {
+            "Unrestricted off for this chat."
+        }
+
+    /** The header switch (and Settings): writes the global setting, approval-gated in the UI. */
+    fun setGlobalUnrestrictedApproved(value: Boolean) {
+        viewModelScope.launch {
+            runCatching { c.settings.setUnrestrictedMode(value) }
+                .onFailure { _state.update { it.copy(error = it.message) } }
+                .onSuccess {
+                    _state.update { st ->
+                        st.copy(modeToast = if (value) {
+                            "Unrestricted on everywhere: full access and direct answers for local and online models. " +
+                                "Cloud providers still enforce their own policies."
+                        } else {
+                            "Unrestricted off everywhere."
+                        }).withUnrestricted()
+                    }
+                }
+        }
+    }
+
+    /** Opens the group sheet: edit this chat's group, or create one for a new chat. */
+    fun openGroupSheet() {
+        _state.update { it.copy(showGroupSheet = true) }
+    }
+
+    fun dismissGroupSheet() {
+        _state.update { it.copy(showGroupSheet = false) }
+    }
+
+    /**
+     * Applies a finished group sheet. A create lands on a fresh chat; an edit
+     * rewrites this chat's group (and clears any /learn session, which does
+     * not combine with a group).
+     */
+    fun applyBotGroup(group: com.androidharness.app.data.BotGroup, createNewChat: Boolean) {
+        if (createNewChat || sessionId == null) {
+            viewModelScope.launch {
+                try {
+                    val id = c.startBotGroupChat(group)
+                    _state.update { it.copy(showGroupSheet = false) }
+                    _navEvents.emit(NavEvent.OpenSession(id))
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (e: Exception) { _state.update { it.copy(error = e.message) } }
+            }
+            return
+        }
+        saveConversationConfig(
+            mutate = { it.copy(kind = com.androidharness.app.data.ConversationKind.CHAT, group = group, learn = null) },
+            onDone = { _state.update { it.copy(showGroupSheet = false, modeToast = "Group chat: ${group.name}") } },
+        )
+    }
+
+    fun clearBotGroup() {
+        if (_state.value.conversation.group == null) return
+        saveConversationConfig(
+            mutate = { it.copy(group = null) },
+            onDone = { _state.update { it.copy(modeToast = "Group chat removed") } },
+        )
+    }
+
+    private fun saveConversationConfig(
+        mutate: (com.androidharness.app.data.ConversationConfig) -> com.androidharness.app.data.ConversationConfig,
+        onDone: () -> Unit,
+    ) {
+        val current = _state.value.conversation
+        if (!_state.value.conversationReady || _state.value.conversationSaving) return
+        val updated = mutate(current)
+        if (updated == current) {
+            onDone()
+            return
+        }
+        _state.update { it.copy(conversation = updated).withUnrestricted() }
+        viewModelScope.launch {
+            try {
+                c.sessions.saveConversation(ensureSession(), updated)
+                onDone()
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) {
+                val reason = e.message ?: c.appContext.getString(R.string.chat_settings_save_failed)
+                _state.update { it.copy(conversation = current, error = reason).withUnrestricted() }
+            }
+        }
+    }
+
+    private fun dispatchAgentText(
+        agentText: String,
+        steering: SteeringMode? = null,
+        speakerId: String? = null,
+        speakerName: String? = null,
+        modelOverride: com.androidharness.app.data.ModelShortcut? = null,
+    ): Boolean {
         val sid = sessionId
         if (sid != null && c.runManager.isRunning(sid)) {
             if (_state.value.conversation.isChat && (_state.value.attachments.isNotEmpty() || _state.value.fileAttachments.isNotEmpty())) {
@@ -1258,7 +1585,9 @@ class ChatViewModel(
             c.runManager.inject(sid, payload, steering, images)
             return true
         }
-        return startRun(agentText)
+        // Queued sends cannot carry a speaker/model override (the queue is
+        // plain text), so routing applies to immediate turns only.
+        return startRun(agentText, retryModel = modelOverride, speakerId = speakerId, speakerName = speakerName)
     }
 
     fun cancelQueuedMessage() {
@@ -1972,6 +2301,8 @@ class ChatViewModel(
         /** Images stored with a queued prompt; null for a normal send from the composer. */
         queuedImages: List<ImageRef>? = null,
         changedFiles: com.androidharness.app.agent.RunManager.ChangedFilesChoice? = null,
+        speakerId: String? = null,
+        speakerName: String? = null,
     ): Boolean {
         if (selectingAnswerVersion || startingRun || compactionJob?.isActive == true || !_state.value.conversationReady || _state.value.conversationSaving) return false
         if (replacement == null) attachmentBlockReason()?.let { reason -> _state.update { it.copy(error = reason) }; return false }
@@ -2140,6 +2471,8 @@ class ChatViewModel(
                     allowModelFallback = s0.sameModelAcrossChats && retryChoice == null,
                     searchDepthOverride = searchDepth,
                     changedFiles = changedFiles,
+                    speakerId = speakerId,
+                    speakerName = speakerName,
                 )
                 resentEdit = null
                 if (sessionId == null) {

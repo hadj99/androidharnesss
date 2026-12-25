@@ -17,11 +17,15 @@ internal object DeferredTools {
         "list_dir", "read_file", "file_info", "write_file", "edit_file", "multi_edit", "apply_patch",
         "search_files", "grep", "shell", "shell_background", "env_status", "todo_write", "ask_user", "task",
         "web_search", "web_fetch", "remember", "recall", "visual_guide", "read_tool_output",
+        "build_release_apk", "learn_search", "learn_save_note", "ask_bot",
     )
     private val CHAT_CORE = setOf(
         "web_search", "web_fetch", "browser_read", "view_chat_image", "zoom_chat_image", "view_image_ocr",
         "read_tool_output", "read_chat_text", "remember", "recall", "visual_guide", "offer_code_handoff",
         "search_chats", "recent_chats", "read_chat_snippet", "search_agent_knowledge",
+        "learn_search", "learn_save_note", "ask_bot",
+        "browser_navigate", "browser_click", "browser_type", "browser_scroll", "browser_get_dom",
+        "browser_screenshot", "browser_wait_for", "browser_back", "browser_forward", "browser_refresh",
     )
 
     /** Below this, the index and the extra step cost more than the schemas they save. */

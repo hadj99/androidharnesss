@@ -29,6 +29,15 @@ enum class PromptImproveStyle { BALANCED, SHORTER, STRUCTURED }
 @kotlinx.serialization.Serializable
 data class AppSettings(
     val permissionMode: PermissionMode = PermissionMode.CONFIRM_RISKY,
+    /**
+     * Unrestricted mode, app-wide default (a chat can override it): runs act
+     * as Full access, local models get agent tools forced on, and the prompt
+     * asks for direct, unhedged answers. Cloud providers still apply their
+     * own server-side policies; this switch only controls the app side.
+     */
+    val unrestrictedMode: Boolean = false,
+    /** Saved bot-group templates, offered when creating a group chat. */
+    val botGroups: List<BotGroup> = emptyList(),
     /** Subagents inherit the main agent's tools and permission mode. Off keeps them to read-only tools. */
     val subagentFullAccess: Boolean = true,
     val backgroundSubagents: Boolean = false,
@@ -363,6 +372,8 @@ class SettingsRepository(private val context: Context) {
 
     private object Keys {
         val PERMISSION_MODE = stringPreferencesKey("permission_mode")
+        val UNRESTRICTED_MODE = booleanPreferencesKey("unrestricted_mode")
+        val BOT_GROUPS = stringPreferencesKey("bot_groups")
         val SUBAGENT_FULL_ACCESS = booleanPreferencesKey("subagent_full_access")
         val BACKGROUND_SUBAGENTS = booleanPreferencesKey("background_subagents")
         val SUBAGENT_COMPLETION_NOTIFICATIONS = booleanPreferencesKey("subagent_completion_notifications")
@@ -532,6 +543,8 @@ class SettingsRepository(private val context: Context) {
             permissionMode = prefs[Keys.PERMISSION_MODE]
                 ?.let { runCatching { PermissionMode.valueOf(it) }.getOrNull() }
                 ?: PermissionMode.CONFIRM_RISKY,
+            unrestrictedMode = prefs[Keys.UNRESTRICTED_MODE] ?: false,
+            botGroups = BotGroup.decodeList(prefs[Keys.BOT_GROUPS]),
             subagentFullAccess = prefs[Keys.SUBAGENT_FULL_ACCESS] ?: true,
             backgroundSubagents = prefs[Keys.BACKGROUND_SUBAGENTS] ?: false,
             subagentCompletionNotifications = prefs[Keys.SUBAGENT_COMPLETION_NOTIFICATIONS] ?: true,
@@ -882,6 +895,25 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setPermissionMode(mode: PermissionMode) {
         context.settingsStore.edit { it[Keys.PERMISSION_MODE] = mode.name }
+    }
+
+    suspend fun setUnrestrictedMode(enabled: Boolean) {
+        context.settingsStore.edit { it[Keys.UNRESTRICTED_MODE] = enabled }
+    }
+
+    suspend fun saveBotGroup(group: BotGroup) {
+        group.validated()
+        context.settingsStore.edit { prefs ->
+            val current = BotGroup.decodeList(prefs[Keys.BOT_GROUPS])
+            val saved = group.copy(updatedAt = System.currentTimeMillis())
+            prefs[Keys.BOT_GROUPS] = BotGroup.encodeList(current.filterNot { it.id == saved.id } + saved)
+        }
+    }
+
+    suspend fun deleteBotGroup(id: String) {
+        context.settingsStore.edit { prefs ->
+            prefs[Keys.BOT_GROUPS] = BotGroup.encodeList(BotGroup.decodeList(prefs[Keys.BOT_GROUPS]).filterNot { it.id == id })
+        }
     }
 
     suspend fun setSubagentFullAccess(enabled: Boolean) {

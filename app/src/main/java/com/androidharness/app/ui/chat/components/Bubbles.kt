@@ -192,6 +192,8 @@ internal fun AssistantText(
     modifier: Modifier = Modifier,
     onFollowUp: ((com.androidharness.app.core.response.RichResponse.FollowUp) -> Unit)? = null,
     chatImages: Map<String, com.androidharness.app.core.ImageRef>? = null,
+    /** Group chats: who is speaking, shown as a small name label above the reply. */
+    speakerName: String? = null,
 ) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
     val primaryTarget = remember(text, streaming) {
@@ -205,6 +207,21 @@ internal fun AssistantText(
     }
 
     Column(modifier = modifier) {
+        if (!speakerName.isNullOrBlank()) {
+            Surface(
+                shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+                Text(
+                    speakerName,
+                    Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                )
+            }
+            Spacer(Modifier.size(6.dp))
+        }
         if (text.isBlank() && streaming) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 DotLoading()

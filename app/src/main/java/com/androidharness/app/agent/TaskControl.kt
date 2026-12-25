@@ -75,6 +75,8 @@ data class TaskRecord(
     val resumePrompt: String? = null,
     /** The /goal set on this chat; checked after every finished turn while it is active. */
     val goal: GoalState? = null,
+    /** Group chats: display name of the bot speaking the current turn, for the streaming label. */
+    val speakerName: String? = null,
 ) {
     val resumable: Boolean get() = status == "running" || status == "paused" || status == "interrupted"
 }

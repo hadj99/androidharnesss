@@ -308,6 +308,8 @@ class SettingsBackup(private val c: AppContainer) {
         }
         val s = file.settings
         c.settings.restorePortable(s.copy(chatAgents = s.chatAgents.map { agent -> agent.copy(model = agent.model?.let { choice -> ids[choice.providerId]?.let { choice.copy(providerId = it) } }) },
+            botGroups = s.botGroups.map { group -> group.copy(members = group.members.map { member ->
+                member.copy(providerId = member.providerId?.let { ids[it] ?: it }) }) },
             activeProviderId = ids[s.activeProviderId],
             planningProviderId = ids[s.planningProviderId], executionProviderId = ids[s.executionProviderId],
             subagentProviderId = ids[s.subagentProviderId],

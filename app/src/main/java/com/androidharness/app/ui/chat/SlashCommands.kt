@@ -11,6 +11,7 @@ object SlashCommands {
 
     enum class Kind {
         CLEAR, COMPACT, AUTO_COMPACT, COST, CONTEXT, DOCTOR, INIT, SKILLS, SKILL, SNIPPET, UNKNOWN, PLAIN, PLAN, ENV, BTW, REVIEW, GOAL,
+        LEARN, UNRESTRICTED, GROUP,
     }
 
     enum class Dispatch { START, QUEUE }
@@ -171,6 +172,17 @@ object SlashCommands {
         if (command == GOAL_COMMAND && "goal" !in skillNames && snippetBodies.keys.none { it.equals("goal", ignoreCase = true) }) {
             return Result(Kind.GOAL, goalArgument = argument.trim())
         }
+        // /learn, /unrestricted and /group behave like /goal: a user's own
+        // skill or snippet with the same name still wins.
+        if (command == LEARN_COMMAND && "learn" !in skillNames && snippetBodies.keys.none { it.equals("learn", ignoreCase = true) }) {
+            return Result(Kind.LEARN, learnArgument = argument.trim())
+        }
+        if (command == UNRESTRICTED_COMMAND && "unrestricted" !in skillNames && snippetBodies.keys.none { it.equals("unrestricted", ignoreCase = true) }) {
+            return Result(Kind.UNRESTRICTED)
+        }
+        if (command == GROUP_COMMAND && "group" !in skillNames && snippetBodies.keys.none { it.equals("group", ignoreCase = true) }) {
+            return Result(Kind.GROUP)
+        }
         return when (command) {
             "/clear" -> Result(Kind.CLEAR)
             "/compact" -> Result(Kind.COMPACT)
@@ -315,7 +327,7 @@ object SlashCommands {
 
     /** Names that always run a built-in command, so they cannot be combined with skills. */
     private val RESERVED = setOf("clear", "compact", "autocompact", "auto-compact", "auto_compact", "auto", "cost", "context",
-        "doctor", "skills", "env", "btw", "init", "plan")
+        "doctor", "skills", "env", "btw", "init", "plan", "learn", "unrestricted", "group")
 
     /** [attached] with [name] added. A skill that shares its name with a built-in command is only ever attached alone. */
     fun attach(attached: List<String>, name: String): List<String> =

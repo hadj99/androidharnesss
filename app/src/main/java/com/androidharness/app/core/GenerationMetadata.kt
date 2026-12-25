@@ -59,6 +59,11 @@ data class GenerationMetadata(
     val settings: SettingsReceipt? = null,
     val chatHistory: ChatHistoryReceipt? = null,
     val storageAccess: StorageAccessReceipt? = null,
+    /** Group chats: which bot produced this answer ("leader" id / display name). Null in ordinary chats. */
+    val speakerId: String? = null,
+    val speakerName: String? = null,
+    /** A release APK this tool result built; the card under the tool row offers its download. */
+    val apk: ApkReceipt? = null,
 ) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }

@@ -253,6 +253,29 @@ fun toolPresentation(call: ToolCallData, result: ChatMessage? = null): ToolPrese
             ToolPresentation("Searched packages", "Searching packages for $query…", query, ToolActivityKind.SEARCH)
         }
         "pkg_list" -> ToolPresentation("Listed packages", "Listing installed packages…", kind = ToolActivityKind.READ)
+        "build_release_apk" -> ToolPresentation(
+            when {
+                result == null -> "Building release APK…"
+                result.isError -> "Release APK build failed"
+                else -> "Release APK ready"
+            },
+            "Building release APK…",
+            com.androidharness.app.tools.BuildReleaseApkTool.receiptSize(result?.text.orEmpty()),
+            ToolActivityKind.EDIT,
+        )
+        "learn_save_note" -> ToolPresentation(
+            if (result?.isError == true) "Could not save study note" else "Saved study note",
+            "Saving study note…",
+            arg("title"),
+            ToolActivityKind.READ,
+        )
+        "learn_search" -> ToolPresentation("Searched learned knowledge", "Searching learned knowledge…", arg("query"), ToolActivityKind.SEARCH)
+        "ask_bot" -> ToolPresentation(
+            "Asked ${arg("member") ?: "a bot"}",
+            "Asking ${arg("member") ?: "a bot"}…",
+            null,
+            ToolActivityKind.READ,
+        )
         "read_logcat" -> ToolPresentation("Read logcat", "Reading logcat…", kind = ToolActivityKind.READ)
         "read_image", "browser_screenshot" -> ToolPresentation("Inspected image", "Inspecting image…", kind = ToolActivityKind.READ)
         "browser_get_dom", "browser_get_logs", "browser_get_url" -> ToolPresentation("Inspected browser", "Inspecting browser…", kind = ToolActivityKind.READ)

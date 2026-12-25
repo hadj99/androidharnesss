@@ -95,6 +95,13 @@ data class RequestOptions(
      * on reasoning the caller asked to skip.
      */
     val forceThinkingOff: Boolean = false,
+    /**
+     * The engine decided this request carries agent context (system prompt and
+     * tools) for a local model — /learn, unrestricted mode or the local
+     * agent-context setting. Local providers strip both without it. Never
+     * sent to a provider; local routing only.
+     */
+    val forceAgentContext: Boolean = false,
 ) {
     fun resolveThinking(config: ProviderConfig, entry: ModelEntry? = null) =
         com.androidharness.app.agent.CustomReasoning.resolve(config, thinking, maxOutputTokens,

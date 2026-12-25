@@ -77,4 +77,8 @@ data class ChatMessage(
     val createdAt: Long = 0,
     val artifact: com.androidharness.app.artifacts.ChatArtifact? = null,
     val generation: GenerationMetadata = GenerationMetadata(),
-)
+) {
+    /** Group-chat attribution carried in [generation] so old rows keep decoding; null outside group chats. */
+    val speakerName: String? get() = generation.speakerName
+    val speakerId: String? get() = generation.speakerId
+}

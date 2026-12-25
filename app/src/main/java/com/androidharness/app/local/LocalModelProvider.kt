@@ -26,7 +26,7 @@ class LocalModelProvider(private val manager: LocalModelManager,
             val requested = options.resolveThinking(config)
             val thinking = requested.copy(level = if (mode.enabled(requested.level != com.androidharness.app.agent.ThinkingLevel.OFF)) com.androidharness.app.agent.ThinkingLevel.HIGH else com.androidharness.app.agent.ThinkingLevel.OFF)
             emit(StreamEvent.ThinkingConfigured(thinking.detail))
-            val enabled = agentContextEnabled()
+            val enabled = agentContextEnabled() || options.forceAgentContext
             val chatMessages = if (enabled) messages else LocalChatCodec.plainChatMessages(messages)
             val chatTools = if (enabled) tools else emptyList()
             val request = LocalChatCodec.request(systemPrompt, chatMessages, chatTools,
