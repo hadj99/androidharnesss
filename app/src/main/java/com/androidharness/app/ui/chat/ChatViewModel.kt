@@ -78,6 +78,14 @@ sealed interface NavEvent {
     data class SelectSection(val kind: com.androidharness.app.data.ConversationKind) : NavEvent
 }
 
+/** One learned topic's headline for the learn sheet/pill: how much was studied and when. */
+data class LearnPackUi(
+    val topic: String = "",
+    val slug: String = "",
+    val sources: Int = 0,
+    val updatedAt: Long = 0,
+)
+
 enum class ModelSelectionTarget {
     ACTIVE,
     PLANNING,
@@ -1372,9 +1380,9 @@ class ChatViewModel(
             _state.update {
                 it.copy(modeToast = "A strong model is planning the study; your ${localModelShortName()} then studies it in its own browser")
             }
-            dispatchAgentText(com.androidharness.app.data.LearnKnowledge.teacherPlanPrompt(task))
+            dispatchAgentText(com.androidharness.app.data.LearnKnowledge.teacherPlanPrompt(task.topic, task.pages))
         } else {
-            dispatchAgentText(com.androidharness.app.data.LearnKnowledge.kickoff(task))
+            dispatchAgentText(com.androidharness.app.data.LearnKnowledge.kickoff(task.topic, task.pages, null))
         }
     }
 
@@ -1406,18 +1414,13 @@ class ChatViewModel(
         }
         // The teacher's plan is the latest assistant message; hand it to the
         // student as its study guide, then clear the latch.
-        val plan = viewModelScope
         pendingLearnStudent = null
         viewModelScope.launch {
             val sid = sessionId ?: return@launch
             val latest = runCatching { c.sessions.messages(sid) }.getOrDefault(emptyList())
-                .lastOrNull { it.role == Role.ASSISTANT && !it.isToolCall && it.text.isNotBlank() }
+                .lastOrNull { it.role == Role.ASSISTANT && it.toolCalls.isEmpty() && it.text.isNotBlank() }
             val guide = latest?.text?.takeIf { it.isNotBlank() }
-            val prompt = if (guide != null) {
-                com.androidharness.app.data.LearnKnowledge.kickoff(student) + "\n\n# Your teacher's study plan\n$guide"
-            } else {
-                com.androidharness.app.data.LearnKnowledge.kickoff(student)
-            }
+            val prompt = com.androidharness.app.data.LearnKnowledge.kickoff(student.topic, student.pages, guide)
             dispatchAgentText(prompt)
         }
     }
@@ -1440,7 +1443,7 @@ class ChatViewModel(
     }
 
     /** /unrestricted from the composer: always asks for approval before flipping. */
-    private fun toggleUnrestrictedFromSlash(): Boolean {
+    fun toggleUnrestrictedFromSlash(): Boolean {
         _state.update { it.copy(learnSheetDraft = null, goalSheetDraft = null, unrestrictedAuthRequest = true) }
         return true
     }
@@ -1475,7 +1478,7 @@ class ChatViewModel(
     fun setGlobalUnrestrictedApproved(value: Boolean) {
         viewModelScope.launch {
             runCatching { c.settings.setUnrestrictedMode(value) }
-                .onFailure { _state.update { it.copy(error = it.message) } }
+                .onFailure { failure -> _state.update { it.copy(error = failure.message) } }
                 .onSuccess {
                     _state.update { st ->
                         st.copy(modeToast = if (value) {

@@ -25,6 +25,8 @@ object SlashCommands {
         val autoCompactArgument: String? = null,
         /** /goal: what follows the command; it fills the goal sheet, blank opens it as is. */
         val goalArgument: String? = null,
+        /** /learn: the topic to study; blank opens the learn sheet. */
+        val learnArgument: String? = null,
         /** The skills this message loads, in order; commands among them still need their !`shell` lines and @file references filled in. */
         val skills: List<SkillPart> = emptyList(),
         /** What the user typed after the skills. */
@@ -244,6 +246,9 @@ object SlashCommands {
 
     const val SIDE_COMMAND = "/btw"
     const val GOAL_COMMAND = "/goal"
+    const val LEARN_COMMAND = "/learn"
+    const val UNRESTRICTED_COMMAND = "/unrestricted"
+    const val GROUP_COMMAND = "/group"
     private val WHITESPACE = Regex("\\s+")
 
     /** Chat mode skips slash commands, except this one that never reaches the agent. */
@@ -274,6 +279,10 @@ object SlashCommands {
             Kind.SKILL -> Pick.AttachSkill(entryCommand.removePrefix("/"), text)
             // These wait for their argument, so they stay in the composer to be finished and sent.
             Kind.BTW, Kind.AUTO_COMPACT, Kind.PLAN -> Pick.Insert(withText)
+            // /learn waits for its topic in the composer, like /goal waits for its sheet.
+            Kind.LEARN -> Pick.Insert(withText)
+            // /unrestricted and /group act now (approval / sheet in the UI).
+            Kind.UNRESTRICTED, Kind.GROUP -> Pick.Send(entryCommand, keep = text)
             // /goal opens its sheet at once, carrying any goal text already typed.
             Kind.GOAL -> Pick.Send(withText.trim())
             Kind.REVIEW -> Pick.Send(withText.trim())

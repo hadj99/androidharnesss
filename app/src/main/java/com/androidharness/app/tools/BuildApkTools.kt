@@ -16,11 +16,11 @@ object ReleaseApkFinder {
     data class Candidate(val file: File, val sizeBytes: Long, val modifiedAt: Long)
 
     /**
-     * Release APKs a build in [root] can have produced: Gradle's
-     * `build/outputs/apk/release/*.apk` (single- and multi-module) and the
-     * Gradle-less script's `build/<package>.apk`. Debug variants and
-     * intermediates are ignored, and the walk stays shallow so a big
-     * workspace is not scanned whole.
+     * Release APKs a build in [root] can have produced: Gradle's release
+     * output folder (single- and multi-module) and the Gradle-less
+     * script's `build/<package>.apk`. Debug variants and intermediates
+     * are ignored, and the walk stays shallow so a big workspace is not
+     * scanned whole.
      */
     fun find(root: File, maxDepth: Int = 5): List<Candidate> {
         if (!root.isDirectory) return emptyList()

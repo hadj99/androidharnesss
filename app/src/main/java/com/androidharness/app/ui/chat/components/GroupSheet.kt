@@ -101,7 +101,7 @@ fun GroupSheet(
             error = e.message
             return
         }
-        onApply(group, createNewChat = current == null)
+        onApply(group, current == null)
     }
 
     ModalBottomSheet(
