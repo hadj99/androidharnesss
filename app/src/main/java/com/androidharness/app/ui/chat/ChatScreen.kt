@@ -989,7 +989,6 @@ private fun ChatScreenContent(
             packs = state.learnPacks,
             onStart = { topic, depth -> viewModel.startLearning(topic, depth) },
             onStop = { viewModel.stopLearning() },
-            onExport = { _, _ -> },
             onDelete = { slug -> viewModel.deleteLearnPack(slug) },
             onSharePack = { slug, training ->
                 viewModel.exportLearnPack(slug, training) { file ->

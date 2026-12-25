@@ -97,7 +97,6 @@ fun LearnSheet(
     packs: List<LearnPackUi>,
     onStart: (topic: String, depth: LearnDepth) -> Unit,
     onStop: () -> Unit,
-    onExport: (slug: String, training: Boolean) -> Unit,
     onDelete: (slug: String) -> Unit,
     // Exports run through this so the sheet shares the exact fresh file.
     onSharePack: (slug: String, training: Boolean) -> Unit,
