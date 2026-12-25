@@ -115,7 +115,7 @@ class BuildReleaseApkTool(
         val candidate = ReleaseApkFinder.freshest(ReleaseApkFinder.find(root), startedAt)
             ?: return ToolResult(
                 false,
-                "`${route.command}` reported success but produced no new release APK under ${root.name} (looked in */build/outputs/apk/release/ and build/). " +
+                "`${route.command}` reported success but produced no new release APK under ${root.name} (checked the release output folders and the build folder). " +
                     "Check the project's build output path, then run the build again or fix the output location.",
             )
         val apk = candidate.file

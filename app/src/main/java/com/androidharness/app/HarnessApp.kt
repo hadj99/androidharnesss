@@ -247,11 +247,11 @@ class AppContainer(val appContext: Context) {
 
     /** A new group chat from the sheet: leader-led, members keep their own models. */
     suspend fun startBotGroupChat(group: com.androidharness.app.data.BotGroup): String {
-        val validated = group.validated()
-        val id = sessions.createSession(validated.name, workspace.currentProjectOnce().id,
+        group.validated()
+        val id = sessions.createSession(group.name, workspace.currentProjectOnce().id,
             com.androidharness.app.data.ConversationConfig(
                 kind = com.androidharness.app.data.ConversationKind.CHAT,
-                group = validated,
+                group = group,
             ))
         chatModels.initialize(id)
         settings.setLastActiveSessionId(id)

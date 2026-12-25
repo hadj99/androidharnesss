@@ -299,6 +299,10 @@ class AgentEngine(
     private val markFileBlocksDeclined: suspend (String) -> Unit = {},
     /** Remembers the input window a server named when it rejected a provider|model request as too long. */
     private val learnContextLimit: suspend (String, Int) -> Unit = { _, _ -> },
+    /** The on-device /learn notebook: its notes are injected by relevance and searched with learn_search. */
+    private val learnStore: com.androidharness.app.data.LearnKnowledgeStore? = null,
+    /** Resolves a group member's own provider/model for ask_bot consultations; null refuses the consultation. */
+    private val groupMemberConnection: suspend (com.androidharness.app.data.BotMember) -> SubagentConnection? = { null },
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -1104,7 +1108,7 @@ class AgentEngine(
             }
             true
         }
-        if (!finished) return "${member.name} did not answer within ${GROUP_MEMBER_TIMEOUT_MS / 1000} seconds and was stopped. Try a narrower question."
+        if (finished != true) return "${member.name} did not answer within ${GROUP_MEMBER_TIMEOUT_MS / 1000} seconds and was stopped. Try a narrower question."
         val answer = committed?.takeIf { it.isNotBlank() } ?: answered.toString().trim()
         if (answer.isBlank()) return "${member.name} returned no answer${failure?.let { ": $it" }.orEmpty()}."
         return answer + if (toolsUsed.isNotEmpty())
