@@ -128,7 +128,7 @@ fun GroupSheet(
                             onClick = {
                                 groupName = saved.name
                                 members = saved.members
-                                leaderId = saved.leader().id
+                                leaderId = saved.leader()?.id.orEmpty()
                             },
                             label = { Text(saved.name) },
                         )
