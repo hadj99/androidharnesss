@@ -61,6 +61,22 @@ jobs:
           name: pr-gradle-log
           path: gradle-tests.log
 
+      - name: Report build errors on the PR (on failure)
+        if: failure() && github.event.pull_request.number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "### CI build failed — last compiler errors"
+            echo '```'
+            grep -E "^e: |error:" gradle-tests.log | head -n 100 || true
+            echo '--- tail ---'
+            tail -n 40 gradle-tests.log || true
+            echo '```'
+          } > pr-comment.md
+          gh pr comment "$PR_NUMBER" --repo "${GITHUB_REPOSITORY}" --body-file pr-comment.md
+
       - name: Upload test report (on failure)
         if: failure()
         uses: actions/upload-artifact@v7
