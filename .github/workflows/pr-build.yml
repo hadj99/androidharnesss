@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - main
+      - master
     paths:
       - "app/**"
       - "gradle/**"
@@ -18,6 +19,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: pr-build-${{ github.event.pull_request.number }}
@@ -49,7 +51,32 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y glslc
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee gradle-tests.log
+
+      - name: Upload gradle log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pr-gradle-log
+          path: gradle-tests.log
+
+      - name: Report build errors on the PR (on failure)
+        if: failure() && github.event.pull_request.number
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "### CI build failed — last compiler errors"
+            echo '```'
+            grep -E "^e: |error:|FAILED|AssertionError|Caused by:" gradle-tests.log | head -n 100 || true
+            echo '--- tail ---'
+            tail -n 40 gradle-tests.log || true
+            echo '```'
+          } > pr-comment.md
+          gh pr comment "$PR_NUMBER" --repo "${GITHUB_REPOSITORY}" --body-file pr-comment.md
 
       - name: Upload test report (on failure)
         if: failure()

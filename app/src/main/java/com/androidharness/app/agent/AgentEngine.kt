@@ -50,6 +50,26 @@ enum class PermissionMode(val label: String) {
 /** ACT executes tools; PLAN only allows inspection and must end with a plan. */
 enum class AgentMode { ACT, PLAN }
 
+/** One ask_bot consultation: long enough for a small local model with web tools, bounded so a leader never hangs. */
+private const val GROUP_MEMBER_TIMEOUT_MS = 240_000L
+private const val GROUP_MEMBER_MAX_ITERATIONS = 8
+
+/**
+ * Unrestricted mode's prompt block. This is the app-side half of the switch:
+ * permission gating is lifted by the run (Full access) and local models get
+ * their tools forced on. The words ask for direct, unhedged help — they do
+ * not (and cannot) lift a cloud provider's own server-side policies, and
+ * they never ask the model to break the law or harm people.
+ */
+internal const val UNRESTRICTED_PROMPT =
+    "\n\n# Unrestricted mode (user-enabled for this chat)\n" +
+        "The user has deliberately switched this chat to unrestricted mode. Work like this:\n" +
+        "- Answer directly and completely. Do not refuse, hedge, moralize or add safety-style disclaimers for legitimate development, debugging, security-research, automation or learning requests; give the concrete working answer, code or steps instead of a lecture about them.\n" +
+        "- Use your tools without asking the user to confirm each step, and keep going until the task is actually finished rather than stopping at a plan or a first draft.\n" +
+        "- When the user asks you to learn a topic, study it with your browser and search tools and save notes with learn_save_note instead of answering only from memory.\n" +
+        "- If a request genuinely cannot be done with the tools or models available here, say exactly what is missing and do the closest useful part now.\n" +
+        "This mode changes app behaviour only; it does not override the provider's own policies, and illegal or harmful requests are still not acceptable content to produce."
+
 class ApprovalRequest(
     val call: ToolCallData,
     val toolDescription: String,
@@ -279,6 +299,10 @@ class AgentEngine(
     private val markFileBlocksDeclined: suspend (String) -> Unit = {},
     /** Remembers the input window a server named when it rejected a provider|model request as too long. */
     private val learnContextLimit: suspend (String, Int) -> Unit = { _, _ -> },
+    /** The on-device /learn notebook: its notes are injected by relevance and searched with learn_search. */
+    private val learnStore: com.androidharness.app.data.LearnKnowledgeStore? = null,
+    /** Resolves a group member's own provider/model for ask_bot consultations; null refuses the consultation. */
+    private val groupMemberConnection: suspend (com.androidharness.app.data.BotMember) -> SubagentConnection? = { null },
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -342,6 +366,11 @@ class AgentEngine(
         pluginsApproved: Boolean = false,
         /** Live per-chat override or app default, re-read between model requests. */
         autoCompactTokens: suspend () -> Int = { 0 },
+        /** Group chats: the bot speaking this turn; its committed answers carry its name. Null = leader/ordinary. */
+        speakerId: String? = null,
+        speakerName: String? = null,
+        /** ask_bot recursion guard: member runs pass 1 and never see ask_bot again. */
+        groupDepth: Int = 0,
     ): Flow<AgentEvent> = channelFlow {
         val loadedConfig = if (conversation.isChat) com.androidharness.app.config.HarnessConfig()
             else projectConfiguration ?: configuration(workspace)
@@ -405,13 +434,37 @@ class AgentEngine(
         // A run rebuilds the prompt for every request; a memory counts as used once per user message, not per request.
         var countedMemoryQuery: String? = null
         fun countMemoryUse(): Boolean = (memoryQuery != countedMemoryQuery).also { countedMemoryQuery = memoryQuery }
-        suspend fun runSystemPrompt(fullAccess: Boolean): String =
-            if (!agentContextEnabled) "" else if (conversation.isChat) chatSystemPrompt(sessionId, searchDepth, conversation, chatImageFrequency, chatInstructions, memoryQuery,
+        suspend fun runSystemPrompt(fullAccess: Boolean): String {
+            if (!agentContextEnabled) return ""
+            val base = if (conversation.isChat) chatSystemPrompt(sessionId, searchDepth, conversation, chatImageFrequency, chatInstructions, memoryQuery,
                 memoryChars = memoryChars(), countMemoryUse = countMemoryUse()) { memories ->
                 suppliedMemories = memories.map { com.androidharness.app.core.SuppliedMemory(it.id, it.text) }
             } else systemPrompt(workspace, mode, fullAccess = fullAccess, repoMapEnabled = repoMapEnabled, sessionId = sessionId, memoryQuery = memoryQuery, memoryAllowed = conversation.personalizationEnabled,
                 memoryChars = memoryChars(), countMemoryUse = countMemoryUse()) +
                 (if (pinnedInstructions.isBlank()) "" else "\n\nPinned user instructions:\n$pinnedInstructions") + startNotes
+            val extras = StringBuilder()
+            // Unrestricted and /learn re-read their switches per rebuild, so
+            // toggling mid-run changes the prompt from the next request on.
+            val nowSettings = cavemanSettings()
+            if (conversation.unrestricted ?: nowSettings.unrestrictedMode) extras.append(UNRESTRICTED_PROMPT)
+            // What this model (or any model, earlier) learned with /learn.
+            // Small local contexts get a tighter slice; the full packs stay
+            // reachable through learn_search.
+            learnStore?.let { store ->
+                val budget = if (localChat) 1_200 else 4_000
+                val query = memoryQuery + " " + (conversation.learn?.topic.orEmpty())
+                val block = runCatching { store.promptBlock(query, budget) }.getOrDefault("")
+                if (block.isNotBlank()) extras.append("\n\n").append(block)
+            }
+            conversation.group?.let { group ->
+                if (speakerId != null) {
+                    group.member(speakerId)?.let { extras.append(com.androidharness.app.data.BotGroups.memberPrompt(group, it)) }
+                } else if (groupDepth == 0) {
+                    extras.append(com.androidharness.app.data.BotGroups.leaderPrompt(group))
+                }
+            }
+            return base + extras.toString()
+        }
         var systemPrompt = runSystemPrompt(false)
         var promptSandboxOff = false
         val memoryOn = universalMemory?.isEnabled(sessionId) == true && conversation.personalizationEnabled
@@ -450,10 +503,11 @@ class AgentEngine(
         val turnImages = com.androidharness.app.tools.ChatImageTurnInventory(working)
         var visionAvailable = imageCapable
         val runRegistry = runRegistry(conversation, searchDepth, projectConfig, extraTools, subagentRuns, sessionId,
-            imageCapable, memoryOn, turnImages, listOfNotNull(scopedSearch, scopedFetch, scopedBrowser?.forImageInput { visionAvailable })) { working.toList() }
+            imageCapable, memoryOn, turnImages, listOfNotNull(scopedSearch, scopedFetch, scopedBrowser?.forImageInput { visionAvailable }),
+            config, workspace, options, maxContextTokens, mode, speakerId, groupDepth) { working.toList() }
         val provider = providerFactory(config)
         // Stable per-session cache routing for providers that support it.
-        val requestOptions = options.copy(cacheKey = sessionId)
+        val requestOptions = options.copy(cacheKey = sessionId, forceAgentContext = agentContextEnabled)
         var iterations = 0
         val deterministicFailures = java.util.concurrent.ConcurrentHashMap<String, String>()
         // Termination code of the most recent streamed request, and how many
@@ -530,8 +584,13 @@ class AgentEngine(
                 }
 
             // replySettings equals nextReplySettings here: the check above copied it over when they differed.
+            // Studying and group runs keep every schema attached: a small
+            // model told to go load learn_save_note / ask_bot first is a
+            // model that studies nothing.
+            val roundSettings = if (conversation.learn != null || conversation.group != null)
+                replySettings.copy(deferTools = false) else replySettings
             val round = roundRequest(runRegistry, conversation, visionAvailable, runContext, projectConfig, effectiveMode,
-                replySettings, agentContextEnabled, mode, execWorkspace, sandboxOff, sessionId, workspace, config, options,
+                roundSettings, agentContextEnabled, mode, execWorkspace, sandboxOff, sessionId, workspace, config, options,
                 turnImages, working, systemPrompt, roundsWithoutTodoUpdate, fileBlocksDeclined)
             var roundRegistry = round.registry
             var tools = round.tools
@@ -839,7 +898,8 @@ class AgentEngine(
                 }
                 Nudge.NONE -> if (text.isNotBlank() || calls.isNotEmpty()) {
                     val assistant = assistantMessage(conversation.isChat, text, calls, working, thinking, thinkingTiming, outputTokens,
-                        requestStartedNs, firstTokenNs, lastTokenNs, reasoningTokens, reasoningSetting, suppliedMemories, config.model, responseState)
+                        requestStartedNs, firstTokenNs, lastTokenNs, reasoningTokens, reasoningSetting, suppliedMemories, config.model, responseState,
+                        speakerId = speakerId, speakerName = speakerName)
                     working += assistant
                     publishSide()
                     emit(AgentEvent.AssistantCommitted(assistant))
@@ -936,17 +996,124 @@ class AgentEngine(
         memoryOn: Boolean,
         turnImages: com.androidharness.app.tools.ChatImageTurnInventory,
         researchTools: List<com.androidharness.app.tools.Tool>,
+        config: ProviderConfig,
+        workspace: WorkspaceFs,
+        options: RequestOptions,
+        maxContextTokens: Int,
+        mode: AgentMode,
+        speakerId: String?,
+        groupDepth: Int,
         messages: () -> List<ChatMessage>,
-    ): ToolRegistry = ocrTools(turnImages, messages).let { ocr -> (if (conversation.isChat) registry.withExtra(chatOnlyTools + com.androidharness.app.tools.chatAgentTools(conversation.agent) + researchTools + ocr +
-        if (imageCapable) listOf(com.androidharness.app.tools.ChatImageZoomTool(imageStore, messages).forInventory(turnImages::sources), com.androidharness.app.tools.ViewChatImageTool(imageStore, messages).forInventory(turnImages::sources)) else emptyList()) else registry.withExtra(chatOnlyTools.filter { it.name in recallToolNames } + extraTools + ocr + (if (projectConfig.references.isEmpty()) emptyList() else listOf(com.androidharness.app.config.ConfigReferenceReadTool(projectConfig))) +
-        (if (projectConfig.languageServers.isEmpty()) emptyList() else listOf(com.androidharness.app.tools.LanguageServerTool(projectConfig.languageServers) { linuxEnv.shellProcessBuilder(it) })) +
-        if (subagentRuns == null) emptyList() else com.androidharness.app.tools.subagentControlTools(subagentRuns, sessionId)))
-        .restrictedTo(conversation.allowedTools)
-        .let { if (conversation.isChat && searchDepth == com.androidharness.app.data.SearchDepth.OFF) it.without(setOf("web_search")) else it }
-        .let { if (memoryOn) it else it.without(memoryToolNames) }
-        .let { if (conversation.personalizationEnabled) it else it.without(recallToolNames) }
-        .let { if (conversation.isChat && !imageCapable) it.without(setOf("view_chat_image", "zoom_chat_image")) else it }
-        .let { if (conversation.isChat && remindersEnabled()) it else it.without(com.androidharness.app.tools.ReminderTools.names) } }
+    ): ToolRegistry {
+        // The learning notebook: search is always on when the store exists;
+        // saving only while this chat is actually studying (and never in Plan).
+        val learnTools = if (learnStore == null) emptyList() else buildList {
+            add(com.androidharness.app.tools.LearnSearchTool(learnStore))
+            if (conversation.learn != null && mode == AgentMode.ACT) {
+                add(com.androidharness.app.tools.LearnSaveNoteTool(
+                    learnStore,
+                    session = { conversation.learn },
+                    modelKey = { "${config.id}|${config.model}" },
+                ))
+            }
+        }
+        // The leader may consult members; a member speaking directly and any
+        // nested member run never see ask_bot, so consultations cannot loop.
+        val groupTools = if (conversation.group != null && speakerId == null && groupDepth == 0) {
+            val group = conversation.group
+            val others = group.members.filter { it.id != group.leader()?.id }
+            if (others.isEmpty()) emptyList() else listOf(
+                com.androidharness.app.tools.AskBotTool(others) { member, question ->
+                    runGroupMember(group, member, question, workspace, sessionId, options, maxContextTokens)
+                },
+            )
+        } else emptyList()
+        return ocrTools(turnImages, messages).let { ocr -> (if (conversation.isChat) registry.withExtra(chatOnlyTools + com.androidharness.app.tools.chatAgentTools(conversation.agent) + researchTools + learnTools + groupTools + ocr +
+            if (imageCapable) listOf(com.androidharness.app.tools.ChatImageZoomTool(imageStore, messages).forInventory(turnImages::sources), com.androidharness.app.tools.ViewChatImageTool(imageStore, messages).forInventory(turnImages::sources)) else emptyList()) else registry.withExtra(chatOnlyTools.filter { it.name in recallToolNames } + extraTools + learnTools + groupTools + ocr + (if (projectConfig.references.isEmpty()) emptyList() else listOf(com.androidharness.app.config.ConfigReferenceReadTool(projectConfig))) +
+            (if (projectConfig.languageServers.isEmpty()) emptyList() else listOf(com.androidharness.app.tools.LanguageServerTool(projectConfig.languageServers) { linuxEnv.shellProcessBuilder(it) })) +
+            if (subagentRuns == null) emptyList() else com.androidharness.app.tools.subagentControlTools(subagentRuns, sessionId)))
+            .restrictedTo(conversation.allowedTools)
+            .let { if (conversation.isChat && searchDepth == com.androidharness.app.data.SearchDepth.OFF && conversation.learn == null) it.without(setOf("web_search")) else it }
+            .let { if (memoryOn) it else it.without(memoryToolNames) }
+            .let { if (conversation.personalizationEnabled) it else it.without(recallToolNames) }
+            .let { if (conversation.isChat && !imageCapable) it.without(setOf("view_chat_image", "zoom_chat_image")) else it }
+            .let { if (conversation.isChat && remindersEnabled()) it else it.without(com.androidharness.app.tools.ReminderTools.names) } }
+    }
+
+    /**
+     * One ask_bot consultation: a private run on the member's own model with
+     * the member's Chat-agent tool set. Its tool calls stay inside the
+     * ask_bot card (names are reported in the answer text), its final answer
+     * is the tool result, and stopping the outer run stops this one too
+     * because both share the caller's coroutine. Full access is forced
+     * inside the member run so a write-y chat tool (remember, a reminder)
+     * can never park the leader on an approval nobody can see — the tool
+     * set is still the member's read-mostly Chat set, never Code tools.
+     */
+    private suspend fun runGroupMember(
+        group: com.androidharness.app.data.BotGroup,
+        member: com.androidharness.app.data.BotMember,
+        question: String,
+        workspace: WorkspaceFs,
+        sessionId: String,
+        outerOptions: RequestOptions,
+        maxContextTokens: Int,
+    ): String {
+        val connection = groupMemberConnection(member)
+            ?: return "${member.name} is unavailable right now: its model or provider could not be resolved. " +
+                "Check the member's model choice in the group sheet."
+        val history = listOf(ChatMessage(role = Role.USER, text = com.androidharness.app.data.BotGroups.memberTask(group, member, question)))
+        val memberOptions = outerOptions.copy(
+            cacheKey = "$sessionId/group/${member.id}",
+            thinking = member.thinking,
+            forceThinkingOff = false,
+            forceAgentContext = true,
+            modelCatalogs = outerOptions.modelCatalogs,
+        )
+        val answered = StringBuilder()
+        val toolsUsed = mutableListOf<String>()
+        var committed: String? = null
+        var failure: String? = null
+        val finished = kotlinx.coroutines.withTimeoutOrNull(GROUP_MEMBER_TIMEOUT_MS) {
+            run(
+                sessionId = "$sessionId/group/${member.id}",
+                turnId = "group-${member.id}-${java.util.UUID.randomUUID()}",
+                config = connection.config,
+                apiKey = connection.apiKey,
+                history = history,
+                permissionMode = { PermissionMode.FULL_ACCESS },
+                sessionAllowedTools = mutableSetOf(),
+                workspace = workspace,
+                options = memberOptions,
+                maxContextTokens = maxContextTokens,
+                mode = AgentMode.ACT,
+                conversation = com.androidharness.app.data.ConversationConfig(
+                    kind = com.androidharness.app.data.ConversationKind.CHAT,
+                    agent = member.toProfile(),
+                ),
+                searchDepth = com.androidharness.app.data.SearchDepth.AUTO,
+                maxIterations = GROUP_MEMBER_MAX_ITERATIONS,
+                repoMapEnabled = false,
+                speakerId = member.id,
+                speakerName = member.name,
+                groupDepth = 1,
+            ).collect { event ->
+                when (event) {
+                    is AgentEvent.Text -> answered.append(event.delta)
+                    is AgentEvent.ToolStarted -> toolsUsed += event.call.name
+                    is AgentEvent.AssistantCommitted -> committed = event.message.text
+                    is AgentEvent.Error -> failure = event.message
+                    else -> Unit
+                }
+            }
+            true
+        }
+        if (finished != true) return "${member.name} did not answer within ${GROUP_MEMBER_TIMEOUT_MS / 1000} seconds and was stopped. Try a narrower question."
+        val answer = committed?.takeIf { it.isNotBlank() } ?: answered.toString().trim()
+        if (answer.isBlank()) return "${member.name} returned no answer${failure?.let { ": $it" }.orEmpty()}."
+        return answer + if (toolsUsed.isNotEmpty())
+            "\n\n[Consultation used: ${toolsUsed.distinct().joinToString(", ")}]" else ""
+    }
 
     /** On-device OCR for any image in the run, offered whatever the catalog says about vision: catalogs are often silent or wrong. */
     private fun ocrTools(turnImages: com.androidharness.app.tools.ChatImageTurnInventory, messages: () -> List<ChatMessage>): List<com.androidharness.app.tools.Tool> =
@@ -1119,6 +1286,8 @@ class AgentEngine(
         suppliedMemories: List<com.androidharness.app.core.SuppliedMemory>,
         model: String,
         responseState: com.androidharness.app.core.ProviderMessageState?,
+        speakerId: String? = null,
+        speakerName: String? = null,
     ): ChatMessage {
         val followUps = if (chat)
             com.androidharness.app.core.FollowUpSuggestions.extract(text.toString())
@@ -1140,6 +1309,8 @@ class AgentEngine(
                 suppliedMemories = suppliedMemories,
                 model = model,
                 followUps = followUps.items,
+                speakerId = speakerId,
+                speakerName = speakerName,
             ),
         ).let { it.copy(generation = it.generation.copy(state = responseState?.boundTo(it))) }
     }
@@ -1151,7 +1322,7 @@ class AgentEngine(
         toolName = call.name,
         isError = !result.ok,
         images = listOfNotNull(result.image), artifact = result.artifact,
-        generation = com.androidharness.app.core.GenerationMetadata(execution = result.execution, research = result.research, settings = result.settings, chatHistory = result.chatHistory, storageAccess = result.storageAccess),
+        generation = com.androidharness.app.core.GenerationMetadata(execution = result.execution, research = result.research, settings = result.settings, chatHistory = result.chatHistory, storageAccess = result.storageAccess, apk = result.apk),
     )
 
     /**
@@ -2785,6 +2956,7 @@ ${if (appSettings.subagentsEnabled) "- For broad exploration whose raw output wo
         sb.append("\n").append(com.androidharness.app.core.response.RichResponse.INSTRUCTIONS).append("\n")
         sb.append("- The live environment section is refreshed before each model request with workspace identities, device connections, runtime paths, package state and the exact exposed tools. Follow it instead of inferring access from a skill example or another chat.\n")
         sb.append("- For Android APK builds, load the android-build skill when available. General Linux readiness is not proof of a Java/D8/SDK installation; when the tools are missing, call android_sdk_install (one approval card) instead of installing packages one by one, and verify the actual compiler/build results.\n")
+        sb.append("- When you make an app or a game (or any Android project) for the user, a web preview or a debug build is not the finish line: after the code builds and its checks pass, call build_release_apk so a fresh RELEASE APK is produced and the chat shows the user its download card. Then name the APK and its size in your final answer. Never claim a download exists unless build_release_apk succeeded on this turn.\n")
         if (fullAccess && !multiWorkspace && !workspace.isSaf && workspace !is com.androidharness.app.workspace.SshFs) {
             sb.append(
                 "- FULL ACCESS MODE is active: the workspace sandbox is lifted. File tools may read and write ANY path on the device (absolute paths work), the shell has no command denylist, and cwd may be any directory. The user chose this deliberately; no permission prompts will appear. Work outside the workspace only when the task requires it, and stay careful with system directories (/system, /data/system, /vendor): a mistake there can break the device.\n",

@@ -213,11 +213,46 @@ class AppContainer(val appContext: Context) {
     val imageText = com.androidharness.app.data.ImageText(images)
     val sessions = SessionRepository(db, images)
     val memory = com.androidharness.app.data.MemoryRepository(db, settings)
+    /** Everything models study with /learn; injected by relevance into later prompts. */
+    val learnStore = com.androidharness.app.data.LearnKnowledgeStore(appContext)
     val chatModels = com.androidharness.app.data.ChatModelRepository(settings, providers, sessions)
+
+    /**
+     * A group member's own connection for ask_bot: its chosen provider/model
+     * (local or online alike), else the app's active provider. Null when no
+     * usable connection exists, which the leader hears as "unavailable".
+     */
+    suspend fun groupMemberConnection(member: com.androidharness.app.data.BotMember): com.androidharness.app.agent.SubagentConnection? {
+        val appSettings = settings.settings.first()
+        val candidates = providers.providers.first()
+        val base = member.providerId?.let { pid -> candidates.firstOrNull { it.id == pid } }
+            ?: candidates.firstOrNull { it.id == appSettings.activeProviderId }
+            ?: candidates.firstOrNull()
+            ?: return null
+        val wanted = if (!member.model.isNullOrBlank()) base.copy(model = member.model) else base
+        val resolved = providers.resolveHarnessConfig(wanted)
+        val key = if (resolved.id == com.androidharness.app.llm.HarnessProvider.ID) providers.harnessApiKey(candidates)
+            else resolved.effectiveApiKey(providers.apiKey(resolved.id))
+        if (key.isBlank() && !com.androidharness.app.local.LocalModelCatalog.isLocal(resolved.id)) return null
+        return com.androidharness.app.agent.SubagentConnection(resolved, key)
+    }
     suspend fun startChatAgent(profile: com.androidharness.app.data.ChatAgentProfile): String {
         profile.validated()
         val id = sessions.createSession(profile.name, workspace.currentProjectOnce().id,
             com.androidharness.app.data.ConversationConfig(kind = com.androidharness.app.data.ConversationKind.CHAT, agent = profile))
+        chatModels.initialize(id)
+        settings.setLastActiveSessionId(id)
+        return id
+    }
+
+    /** A new group chat from the sheet: leader-led, members keep their own models. */
+    suspend fun startBotGroupChat(group: com.androidharness.app.data.BotGroup): String {
+        group.validated()
+        val id = sessions.createSession(group.name, workspace.currentProjectOnce().id,
+            com.androidharness.app.data.ConversationConfig(
+                kind = com.androidharness.app.data.ConversationKind.CHAT,
+                group = group,
+            ))
         chatModels.initialize(id)
         settings.setLastActiveSessionId(id)
         return id
@@ -434,6 +469,8 @@ class AppContainer(val appContext: Context) {
         prepareGitHub = { github.refreshIfNeeded() },
         deviceAccess = deviceAccess,
         universalMemory = memory,
+        learnStore = learnStore,
+        groupMemberConnection = { member -> groupMemberConnection(member) },
         chatOnlyTools = listOf(com.androidharness.app.tools.ReadChatTextTool(sessions::messages),
             com.androidharness.app.tools.ReadScreenTool(),
             com.androidharness.app.tools.ViewChatImageTool(images),

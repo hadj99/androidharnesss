@@ -33,6 +33,12 @@ data class ConversationConfig(
     /** Old nonempty per-chat instructions remain overrides; other chats inherit the app setting. */
     val useGlobalInstructions: Boolean = instructions.isBlank(),
     val agent: ChatAgentProfile? = null,
+    /** A bot group chat (leader + members); the leader takes unmentioned messages. */
+    val group: BotGroup? = null,
+    /** Active /learn study session in this chat; null when the model is not studying. */
+    val learn: LearnSession? = null,
+    /** Per-chat unrestricted override; null follows the global setting. */
+    val unrestricted: Boolean? = null,
 ) {
     val isChat: Boolean get() = kind == ConversationKind.CHAT
 
@@ -41,10 +47,22 @@ data class ConversationConfig(
             (if (useGlobalInstructions) global else instructions).trim().take(MAX_INSTRUCTIONS_CHARS)
 
     /** Legacy toggle fields remain readable in backups; Chat now has a fixed conversation-only tool set. */
-    val allowedTools: Set<String>? get() = if (!isChat) null else agent?.let(ChatAgentPolicy::tools)
-        ?: com.androidharness.app.core.ChatExperience.tools
+    val allowedTools: Set<String>? get() {
+        if (!isChat) return null
+        val base = agent?.let(ChatAgentPolicy::tools) ?: com.androidharness.app.core.ChatExperience.tools
+        // A studying chat also gets the notebook and its own full browser.
+        return if (learn != null) base + LEARN_CHAT_TOOLS else base
+    }
 
     companion object {
+        /** Tools a studying model gets in Chat on top of its usual set: its own browser plus the notebook. */
+        val LEARN_CHAT_TOOLS = setOf(
+            "learn_save_note", "learn_search",
+            "browser_navigate", "browser_click", "browser_type", "browser_scroll", "browser_get_dom",
+            "browser_eval", "browser_screenshot", "browser_get_logs", "browser_wait_for", "browser_back",
+            "browser_forward", "browser_refresh", "browser_get_url",
+        )
+
         /** Large enough for a full house style guide, bounded to protect the prompt budget. */
         const val MAX_INSTRUCTIONS_CHARS = 50_000
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }

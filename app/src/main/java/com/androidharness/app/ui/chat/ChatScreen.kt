@@ -982,6 +982,61 @@ private fun ChatScreenContent(
         goalStalled = false
         if (goalIdle) { kotlinx.coroutines.delay(2_500); goalStalled = true }
     }
+    state.learnSheetDraft?.let { draft ->
+        com.androidharness.app.ui.chat.components.LearnSheet(
+            draft = draft,
+            active = state.conversation.learn,
+            packs = state.learnPacks,
+            onStart = { topic, depth -> viewModel.startLearning(topic, depth) },
+            onStop = { viewModel.stopLearning() },
+            onDelete = { slug -> viewModel.deleteLearnPack(slug) },
+            onSharePack = { slug, training ->
+                viewModel.exportLearnPack(slug, training) { file ->
+                    val uri = androidx.core.content.FileProvider.getUriForFile(
+                        uiContext, "${uiContext.packageName}.update", file,
+                    )
+                    uiContext.startActivity(
+                        android.content.Intent.createChooser(
+                            android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = if (training) "application/json" else "text/markdown"
+                                putExtra(android.content.Intent.EXTRA_STREAM, uri)
+                                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            },
+                            uiContext.getString(R.string.learn_export),
+                        ),
+                    )
+                }
+            },
+            onDismiss = { viewModel.dismissLearnSheet() },
+        )
+    }
+    if (state.showGroupSheet) {
+        com.androidharness.app.ui.chat.components.GroupSheet(
+            container = viewModel.container,
+            current = state.conversation.group,
+            onApply = { group, createNew -> viewModel.applyBotGroup(group, createNew) },
+            onRemove = { viewModel.clearBotGroup() },
+            onDismiss = { viewModel.dismissGroupSheet() },
+        )
+    }
+    // The biometric prompt is a system dialog with no cancel callback into
+    // Compose; approval clears the request (cancelling this effect), and the
+    // long fallback delay clears a request nobody answered so the flag can
+    // never stick. Approving late still applies the captured value, which
+    // setUnrestrictedApproved handles idempotently.
+    LaunchedEffect(state.unrestrictedAuthRequest) {
+        if (state.unrestrictedAuthRequest) {
+            val next = !(state.conversation.unrestricted ?: state.unrestrictedEffective)
+            com.androidharness.app.ui.common.BiometricAuth.requireFullAccessApproval(
+                uiContext,
+                uiContext.getString(R.string.unrestricted_auth_title),
+                uiContext.getString(R.string.unrestricted_auth_subtitle),
+                onApproved = { viewModel.setUnrestrictedApproved(next) },
+            )
+            kotlinx.coroutines.delay(60_000)
+            viewModel.dismissUnrestrictedAuth()
+        }
+    }
     state.goalSheetDraft?.let { draft ->
         com.androidharness.app.ui.chat.components.GoalSheet(
             goal = state.taskControl.goal,
@@ -2221,6 +2276,7 @@ private fun ChatScreenContent(
                                                     com.androidharness.app.ui.chat.components.LocalHeadingAnchors provides headingAnchors,
                                                 ) {
                                                     AssistantText(replyText, showPreviewChip = false, chatImages = responseImages,
+                                                        speakerName = message.speakerName,
                                                         onFollowUp = { action ->
                                                             attachedConceptJson = null
                                                             attachedResponseJson = ResponseAttachment(action.title, action.context).encode()
@@ -2331,6 +2387,7 @@ private fun ChatScreenContent(
                                                 }
                                                 AssistantText(
                                                     message.text,
+                                                    speakerName = message.speakerName,
                                                     showPreviewChip = isTurnFinal && !isTurnRunning,
                                                     onFollowUp = { action ->
                                                         attachedConceptJson = null
@@ -2575,7 +2632,14 @@ private fun ChatScreenContent(
                                     }
                                 }
                             }
-                            Role.TOOL -> if (message.generation.storageAccess != null) {
+                            Role.TOOL -> if (message.generation.apk != null) {
+                                val receipt = message.generation.apk
+                                indexedItem(key = "message-$messageKey-apk", contentType = ChatListContentType.History) {
+                                    Box(Modifier.animateItem(fadeInSpec = fastEffectsSpec(), placementSpec = null, fadeOutSpec = null)) {
+                                        com.androidharness.app.ui.chat.components.ApkCard(receipt)
+                                    }
+                                }
+                            } else if (message.generation.storageAccess != null) {
                                 val receipt = message.generation.storageAccess
                                 indexedItem(key = "message-$messageKey-storage", contentType = ChatListContentType.History) {
                                     Box(Modifier.animateItem(fadeInSpec = fastEffectsSpec(), placementSpec = null, fadeOutSpec = null)) {
@@ -2673,6 +2737,7 @@ private fun ChatScreenContent(
                                     Column(if (state.conversation.isChat) Modifier.keepLiveHeight(!state.streamingCommitted, shownText.length) else Modifier) {
                                     AssistantText(
                                         chatImages = responseImages,
+                                        speakerName = state.taskControl.speakerName,
                                         text = if (state.conversation.isChat) com.androidharness.app.core.response.ChatRichResponse.normalize(shownText, !state.streamingCommitted) else shownText,
                                         streaming = !state.streamingCommitted,
                                         onOpenUrl = { url ->
@@ -2798,7 +2863,9 @@ private fun ChatScreenContent(
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 8.dp),
                     )
-                } else if (!state.conversation.isChat) {
+                } else {
+                    // Chat gets /learn, /unrestricted and /group too; slashEntries
+                    // filters the Code-only words out for Chat.
                     SlashSuggestions(
                         state = state,
                         menu = slashMenu,
@@ -2895,6 +2962,23 @@ private fun ChatScreenContent(
                     Box(Modifier.padding(horizontal = 12.dp)) {
                         CacheUsageFooter(state.turnCacheUsage[state.currentTurnId].orEmpty(), running = true)
                     }
+                }
+                state.conversation.learn?.let { learnSession ->
+                    com.androidharness.app.ui.chat.components.LearnProgressPill(
+                        session = learnSession,
+                        onStop = { viewModel.stopLearning() },
+                    )
+                }
+                if (state.conversation.group != null) {
+                    com.androidharness.app.ui.chat.components.GroupChatPill(
+                        group = state.conversation.group!!,
+                        onClick = { viewModel.openGroupSheet() },
+                    )
+                }
+                if (state.unrestrictedEffective) {
+                    com.androidharness.app.ui.chat.components.UnrestrictedPill(
+                        onClick = { viewModel.toggleUnrestrictedFromSlash() },
+                    )
                 }
                 if (!suggestionsOpen) RunTipHost(
                     busy = state.busy,

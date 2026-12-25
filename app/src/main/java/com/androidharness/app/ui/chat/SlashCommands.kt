@@ -11,6 +11,7 @@ object SlashCommands {
 
     enum class Kind {
         CLEAR, COMPACT, AUTO_COMPACT, COST, CONTEXT, DOCTOR, INIT, SKILLS, SKILL, SNIPPET, UNKNOWN, PLAIN, PLAN, ENV, BTW, REVIEW, GOAL,
+        LEARN, UNRESTRICTED, GROUP,
     }
 
     enum class Dispatch { START, QUEUE }
@@ -24,6 +25,8 @@ object SlashCommands {
         val autoCompactArgument: String? = null,
         /** /goal: what follows the command; it fills the goal sheet, blank opens it as is. */
         val goalArgument: String? = null,
+        /** /learn: the topic to study; blank opens the learn sheet. */
+        val learnArgument: String? = null,
         /** The skills this message loads, in order; commands among them still need their !`shell` lines and @file references filled in. */
         val skills: List<SkillPart> = emptyList(),
         /** What the user typed after the skills. */
@@ -171,6 +174,17 @@ object SlashCommands {
         if (command == GOAL_COMMAND && "goal" !in skillNames && snippetBodies.keys.none { it.equals("goal", ignoreCase = true) }) {
             return Result(Kind.GOAL, goalArgument = argument.trim())
         }
+        // /learn, /unrestricted and /group behave like /goal: a user's own
+        // skill or snippet with the same name still wins.
+        if (command == LEARN_COMMAND && "learn" !in skillNames && snippetBodies.keys.none { it.equals("learn", ignoreCase = true) }) {
+            return Result(Kind.LEARN, learnArgument = argument.trim())
+        }
+        if (command == UNRESTRICTED_COMMAND && "unrestricted" !in skillNames && snippetBodies.keys.none { it.equals("unrestricted", ignoreCase = true) }) {
+            return Result(Kind.UNRESTRICTED)
+        }
+        if (command == GROUP_COMMAND && "group" !in skillNames && snippetBodies.keys.none { it.equals("group", ignoreCase = true) }) {
+            return Result(Kind.GROUP)
+        }
         return when (command) {
             "/clear" -> Result(Kind.CLEAR)
             "/compact" -> Result(Kind.COMPACT)
@@ -232,6 +246,9 @@ object SlashCommands {
 
     const val SIDE_COMMAND = "/btw"
     const val GOAL_COMMAND = "/goal"
+    const val LEARN_COMMAND = "/learn"
+    const val UNRESTRICTED_COMMAND = "/unrestricted"
+    const val GROUP_COMMAND = "/group"
     private val WHITESPACE = Regex("\\s+")
 
     /** Chat mode skips slash commands, except this one that never reaches the agent. */
@@ -262,6 +279,10 @@ object SlashCommands {
             Kind.SKILL -> Pick.AttachSkill(entryCommand.removePrefix("/"), text)
             // These wait for their argument, so they stay in the composer to be finished and sent.
             Kind.BTW, Kind.AUTO_COMPACT, Kind.PLAN -> Pick.Insert(withText)
+            // /learn waits for its topic in the composer, like /goal waits for its sheet.
+            Kind.LEARN -> Pick.Insert(withText)
+            // /unrestricted and /group act now (approval / sheet in the UI).
+            Kind.UNRESTRICTED, Kind.GROUP -> Pick.Send(entryCommand, keep = text)
             // /goal opens its sheet at once, carrying any goal text already typed.
             Kind.GOAL -> Pick.Send(withText.trim())
             Kind.REVIEW -> Pick.Send(withText.trim())
@@ -315,7 +336,7 @@ object SlashCommands {
 
     /** Names that always run a built-in command, so they cannot be combined with skills. */
     private val RESERVED = setOf("clear", "compact", "autocompact", "auto-compact", "auto_compact", "auto", "cost", "context",
-        "doctor", "skills", "env", "btw", "init", "plan")
+        "doctor", "skills", "env", "btw", "init", "plan", "learn", "unrestricted", "group")
 
     /** [attached] with [name] added. A skill that shares its name with a built-in command is only ever attached alone. */
     fun attach(attached: List<String>, name: String): List<String> =

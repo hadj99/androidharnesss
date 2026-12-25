@@ -331,4 +331,48 @@ class SlashCommandsTest {
         assertEquals("use the /goal command", SlashCommands.moveTrailingCommand("use the /goal command"))
         assertEquals(SlashCommands.Kind.GOAL, resolve(SlashCommands.moveTrailingCommand("ship it /goal")).kind)
     }
+
+    @Test fun `learn carries its topic and opens the sheet when blank`() {
+        val withTopic = resolve("/learn Rust programming")
+        assertEquals(SlashCommands.Kind.LEARN, withTopic.kind)
+        assertEquals("Rust programming", withTopic.learnArgument)
+        assertFalse(withTopic.startsAgent)
+        assertEquals("", resolve("/learn").learnArgument)
+        assertEquals(SlashCommands.Kind.LEARN, resolve("/LEARN Rust").kind)
+    }
+
+    @Test fun `unrestricted and group are local commands`() {
+        for (cmd in listOf("/unrestricted", "/group")) {
+            val result = resolve(cmd)
+            assertNull("$cmd should stay local", result.agentText)
+            assertFalse(result.startsAgent)
+        }
+        assertEquals(SlashCommands.Kind.UNRESTRICTED, resolve("/unrestricted").kind)
+        assertEquals(SlashCommands.Kind.GROUP, resolve("/group").kind)
+    }
+
+    @Test fun `a user skill or snippet named learn keeps the word`() {
+        val skillWins = SlashCommands.resolve(
+            input = "/learn Rust",
+            skillNames = setOf("learn"),
+            snippetBodies = emptyMap(),
+            skillContent = { "# learn\nTeach stepwise." },
+        )
+        assertEquals(SlashCommands.Kind.SKILL, skillWins.kind)
+        val snippetWins = SlashCommands.resolve(
+            input = "/learn Rust",
+            skillNames = emptySet(),
+            snippetBodies = mapOf("learn" to "Study: \$ARG"),
+            skillContent = { null },
+        )
+        assertEquals(SlashCommands.Kind.SNIPPET, snippetWins.kind)
+        assertEquals("Study: Rust", snippetWins.agentText)
+    }
+
+    @Test fun `picking learn waits for the topic while group fires now`() {
+        assertEquals(SlashCommands.Pick.Insert("/learn "), SlashCommands.pick("/learn", "", SlashCommands.Kind.LEARN))
+        assertEquals(SlashCommands.Pick.Insert("/learn Rust"), SlashCommands.pick("/learn", "Rust", SlashCommands.Kind.LEARN))
+        assertEquals(SlashCommands.Pick.Send("/group", keep = "draft"), SlashCommands.pick("/group", "draft", SlashCommands.Kind.GROUP))
+        assertEquals(SlashCommands.Pick.Send("/unrestricted", keep = ""), SlashCommands.pick("/unrestricted", "", SlashCommands.Kind.UNRESTRICTED))
+    }
 }

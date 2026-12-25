@@ -489,12 +489,16 @@ class RunManager(
         /** Research depth for this run only, instead of the saved setting (Chat's "Dig deeper"). */
         searchDepthOverride: com.androidharness.app.data.SearchDepth? = null,
         changedFiles: ChangedFilesChoice? = null,
+        /** Group chats: the bot speaking this turn; its committed answers carry its name. */
+        speakerId: String? = null,
+        speakerName: String? = null,
     ): String = kotlinx.coroutines.withContext(Dispatchers.IO) { workspaceGuard.withLock {
         startRunLocked(sessionId, text, imageRefs, config, apiKey, permissionMode, mode,
             maxOutputTokens, maxContextTokens, thinking, maxIterations, workspaceOverride,
             notifyOnFinish, resume, queuedPromptId, replacementMessageId,
             onlyIfIdle = onlyIfIdle, automationRunId = automationRunId, allowModelFallback = allowModelFallback,
-            searchDepthOverride = searchDepthOverride, changedFiles = changedFiles)
+            searchDepthOverride = searchDepthOverride, changedFiles = changedFiles,
+            speakerId = speakerId, speakerName = speakerName)
     } }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -524,6 +528,8 @@ class RunManager(
         /** A turn the goal loop started: usage and the task list carry on, so limits cover the whole goal. */
         goalContinuation: Boolean = false,
         changedFiles: ChangedFilesChoice? = null,
+        speakerId: String? = null,
+        speakerName: String? = null,
     ): String {
         check(canRun()) { context.getString(com.androidharness.app.R.string.background_run_blocked) }
         val sid = sessionId ?: sessions.createSession(
@@ -550,6 +556,11 @@ class RunManager(
             "This chat's model is no longer available. Choose another model in the picker."
         }
         val conversation = com.androidharness.app.data.ConversationConfig.decode(sessions.session(sid)?.conversationJson)
+        // Unrestricted (per-chat override, else the global switch) runs as
+        // Full access whatever the permission picker says; the engine reads
+        // the same switch live for its prompt and local-model tool forcing.
+        val unrestrictedNow = conversation.unrestricted ?: reasoningPrefs.unrestrictedMode
+        val effectivePermission = if (unrestrictedNow) PermissionMode.FULL_ACCESS else permissionMode
         // A llama.cpp server holds only what it was started with, whatever the settings say.
         val serverContext = com.androidharness.app.llm.ServerContext.tokens(runConfig, apiKey)
         val catalogContext = providers.catalogs.first()[runConfig.id]?.firstOrNull { it.id == runConfig.model }?.contextTokens
@@ -614,12 +625,13 @@ class RunManager(
             elapsedMs = if (resume || subagentContinuation || goalContinuation) it.elapsedMs else 0,
             autoContinueAttempts = if (resume) it.autoContinueAttempts else 0,
             goal = it.goal?.copy(quotaWait = null),
+            speakerName = if (resume) it.speakerName else speakerName,
         ) }
         val budget = TaskBudget(record.limits, record.usedTokens, record.usedCost, record.elapsedMs)
         synchronized(lock) {
             turnIds[sid] = turnId
             // Confirm everything means every action asks, so saved approvals stay out of those runs.
-            allowedTools[sid] = grantStore.start(sid, runWorkspace.displayPath, useSaved = permissionMode != PermissionMode.CONFIRM_ALL)
+            allowedTools[sid] = grantStore.start(sid, runWorkspace.displayPath, useSaved = effectivePermission != PermissionMode.CONFIRM_ALL)
             deltaBuffers[sid] = DeltaBuffers()
         }
 
@@ -740,9 +752,12 @@ class RunManager(
                     history = history,
                     // Live read: flipping the permission mode mid-run applies
                     // from the very next tool call, not the next message.
+                    // Unrestricted wins over the picker on every read.
                     permissionMode = {
-                        runCatching { settings.settings.first().permissionMode }
-                            .getOrDefault(permissionMode)
+                        val live = runCatching { settings.settings.first() }.getOrNull()
+                        if (conversation.unrestricted == true || (conversation.unrestricted == null && live?.unrestrictedMode == true))
+                            PermissionMode.FULL_ACCESS
+                        else live?.permissionMode ?: permissionMode
                     },
                     sessionAllowedTools = allowedTools[sid] ?: mutableSetOf(),
                     workspace = runWorkspace,
@@ -760,7 +775,7 @@ class RunManager(
                     maxIterations = maxIterations,
                     // Connected MCP servers ride into this run; a failing
                     // server must never block the run itself.
-                    extraTools = if (conversation.isChat || runWorkspace is ChatWorkspaceFs) emptyList() else mcp?.activeTools(runWorkspace, loadedConfiguration, settings.settings.first().permissionMode, "$sid:$turnId").orEmpty(),
+                    extraTools = if (conversation.isChat || runWorkspace is ChatWorkspaceFs) emptyList() else mcp?.activeTools(runWorkspace, loadedConfiguration, effectivePermission, "$sid:$turnId").orEmpty(),
                     projectConfiguration = projectConfiguration,
                     pluginsApproved = projectToolsApproved,
                     resolveSubagentModel = modelResolver::resolve,
@@ -768,6 +783,8 @@ class RunManager(
                     pinnedInstructions = record.pins,
                     subagentRuns = subagents,
                     steering = steeringInbox(sid, turnId),
+                    speakerId = speakerId,
+                    speakerName = speakerName,
                     durableEvent = { event ->
                         if (event is AgentEvent.Finished) finishedNormally = event.reason == null
                         if (event is AgentEvent.Error) {

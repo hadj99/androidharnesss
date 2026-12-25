@@ -5,4 +5,10 @@
     <files-path name="private_update" path="update/" />
     <!-- Files staged from the workspace for system share / open-with intents. -->
     <cache-path name="shared" path="shared/" />
+    <!-- /learn pack exports staged in the cache for the share sheet. -->
+    <cache-path name="learn_export" path="learn-export/" />
+    <!-- Release APKs the agent builds inside a workspace (and any other
+         app-private file the user explicitly shares from a chat card). -->
+    <files-path name="app_files" path="." />
+    <external-files-path name="app_external_files" path="." />
 </paths>

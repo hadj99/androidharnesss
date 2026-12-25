@@ -79,7 +79,7 @@ internal fun customSectionIcon(name: String): ImageVector =
  * Settings whose own page asks for something first (the screen lock, or a
  * warning before full access). They stay there; a section can link to the page.
  */
-private val guardedSettings = setOf("app_lock", "auto_lock_minutes", "permission_mode")
+private val guardedSettings = setOf("app_lock", "auto_lock_minutes", "permission_mode", "unrestricted_mode")
 
 internal val customSectionSettings: List<AgentSetting> by lazy { AgentSettingsCatalog.all.filterNot { it.key in guardedSettings } }
 

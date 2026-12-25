@@ -39,6 +39,8 @@ data class ToolResult(
     val settings: com.androidharness.app.core.SettingsReceipt? = null,
     val chatHistory: com.androidharness.app.core.ChatHistoryReceipt? = null,
     val storageAccess: com.androidharness.app.core.StorageAccessReceipt? = null,
+    /** A release APK a build tool just produced; rendered as a download card. */
+    val apk: com.androidharness.app.core.ApkReceipt? = null,
 )
 
 class ToolFailure(message: String) : Exception(message)
@@ -123,6 +125,7 @@ class ToolRegistry(private val tools: List<Tool>) {
                 PkgInstallTool(linuxEnv),
                 PkgRemoveTool(linuxEnv),
                 AndroidSdkInstallTool(linuxEnv),
+                BuildReleaseApkTool { command -> linuxEnv.shellProcessBuilder(command) },
                 PkgSearchTool(linuxEnv),
                 PkgListTool(linuxEnv),
                 BgListTool(bgStore),

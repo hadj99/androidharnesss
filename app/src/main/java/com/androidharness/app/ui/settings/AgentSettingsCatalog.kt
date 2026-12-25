@@ -303,6 +303,12 @@ internal object AgentSettingsCatalog {
                 "only the user can loosen it to FULL_AUTO or FULL_ACCESS.", R.string.settings_anchor_default_permission,
             "approvals permissions full access auto", sensitive = true, userOnlyValues = setOf("FULL_AUTO", "FULL_ACCESS"),
             read = { it.permissionMode.name }, write = { r, v -> r.setPermissionMode(PermissionMode.valueOf(v)) }),
+        AgentSetting("unrestricted_mode", R.string.unrestricted_mode_title, SettingsPage.AGENT, SettingKind.Toggle,
+            "Unrestricted mode everywhere: runs as Full access, answers directly without hedges or refusals for legitimate requests, " +
+                "and forces tools on for local models. Cloud providers still enforce their own policies. Only the user can switch it on.",
+            keywords = "unrestricted uncensored no restrictions direct full access",
+            sensitive = true, userOnlyValues = setOf("true"),
+            read = { it.unrestrictedMode.toString() }, write = { r, v -> r.setUnrestrictedMode(bool(v)) }),
         AgentSetting("max_iterations", R.string.settings_search_tool_iterations_title, SettingsPage.AGENT, SettingKind.Range(0.0, 1_000.0, RangeUnit.COUNT),
             "Tool steps per run; 0 is unlimited.", R.string.settings_anchor_tool_iterations, "steps limit loops",
             read = { it.maxIterations.toString() }, write = { r, v -> r.setMaxIterations(v.toDouble().toInt()) }),
