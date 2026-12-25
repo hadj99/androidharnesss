@@ -80,7 +80,7 @@ class LearnKnowledgeTest {
         assertTrue(!block.contains("Ser vs estar"))
 
         val tiny = LearnKnowledge.searchBlock(packs, "Rust ownership", 120)
-        assertTrue(tiny.length <= 160)
+        assertTrue(tiny.length <= 120)
     }
 
     @Test fun `exports carry the notes, source urls and training rows`() {

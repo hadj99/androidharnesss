@@ -172,7 +172,9 @@ object LearnKnowledge {
             }
             out.append(block)
         }
-        return out.toString().trim()
+        val result = out.toString().trim()
+        // The header alone can exceed a tiny budget; never return more than asked.
+        return if (result.length > maxChars) result.take(maxChars).trim() else result
     }
 
     /** One pack as a readable study document (also the downloadable export). */
