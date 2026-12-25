@@ -1403,7 +1403,7 @@
     <string name="group_command_title">Bot group</string>
     <string name="slash_group_hint">Create or edit a group of bots with a leader</string>
     <string name="slash_usage_group">/group — opens the group sheet</string>
-    <string name="learn_title">Learn</string>
+    <string name="study_title">Learn</string>
     <string name="learn_subtitle">The model studies on the web, in its own browser, and saves what it learns on this device. Watch it work; Stop anytime.</string>
     <string name="learn_close">Close</string>
     <string name="learn_topic_label">Topic</string>
@@ -1412,7 +1412,7 @@
     <string name="learn_depth_quick">Quick · %1$d</string>
     <string name="learn_depth_standard">Standard · %1$d</string>
     <string name="learn_depth_deep">Deep · %1$d</string>
-    <string name="learn_start">Start learning</string>
+    <string name="study_start">Start learning</string>
     <string name="learn_how_it_works">Small local models study with their browser and search tools; sometimes a stronger online model first writes the study plan. Notes are injected into future prompts and searchable with learn_search — that is how a small model\'s learning carries over, to any provider.</string>
     <string name="learn_library_title">Learned on this device</string>
     <string name="learn_library_empty">Nothing learned yet. Start a session above and the notes will collect here.</string>

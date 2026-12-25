@@ -116,7 +116,7 @@ fun LearnSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ExpressiveSheetHeader(
-                stringResource(R.string.learn_title),
+                stringResource(R.string.study_title),
                 stringResource(R.string.learn_subtitle),
                 stringResource(R.string.learn_close),
                 onDismiss,
@@ -171,7 +171,7 @@ fun LearnSheet(
             ) {
                 Icon(Icons.Outlined.School, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.learn_start))
+                Text(stringResource(R.string.study_start))
             }
             Text(
                 stringResource(R.string.learn_how_it_works),
