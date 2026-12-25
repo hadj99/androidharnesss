@@ -71,7 +71,7 @@ jobs:
           {
             echo "### CI build failed — last compiler errors"
             echo '```'
-            grep -E "^e: |error:" gradle-tests.log | head -n 100 || true
+            grep -E "^e: |error:|FAILED|AssertionError|Caused by:" gradle-tests.log | head -n 100 || true
             echo '--- tail ---'
             tail -n 40 gradle-tests.log || true
             echo '```'

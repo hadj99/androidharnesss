@@ -32,10 +32,11 @@ object ReleaseApkFinder {
                 when {
                     child.isFile && child.name.endsWith(".apk", ignoreCase = true) -> {
                         val name = child.name.lowercase()
+                        // An unsigned APK cannot be installed, so it never counts as the release.
+                        val signed = !name.contains("unsigned")
                         val inReleaseDir = child.parentFile?.name?.equals("release", ignoreCase = true) == true
-                        val inBuildRoot = child.parentFile?.name?.equals("build", ignoreCase = true) == true &&
-                            !name.contains("unsigned")
-                        if (inReleaseDir || inBuildRoot) {
+                        val inBuildRoot = child.parentFile?.name?.equals("build", ignoreCase = true) == true
+                        if (signed && (inReleaseDir || inBuildRoot)) {
                             out += Candidate(child, child.length(), child.lastModified())
                         }
                     }
