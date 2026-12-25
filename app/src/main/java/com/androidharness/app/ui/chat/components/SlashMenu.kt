@@ -136,6 +136,12 @@ private fun slashEntries(state: ChatUiState): List<SlashEntry> {
             }
             if (!ownGoal) add(SlashEntry(SlashCommands.GOAL_COMMAND, s(R.string.goal_command_title), s(R.string.slash_goal_hint),
                 SlashCommands.Kind.GOAL, Icons.Outlined.Flag, s(R.string.slash_usage_goal)))
+            add(SlashEntry(SlashCommands.LEARN_COMMAND, s(R.string.learn_command_title), s(R.string.slash_learn_hint),
+                SlashCommands.Kind.LEARN, Icons.Outlined.School, s(R.string.slash_usage_learn)))
+            add(SlashEntry(SlashCommands.UNRESTRICTED_COMMAND, s(R.string.unrestricted_command_title), s(R.string.slash_unrestricted_hint),
+                SlashCommands.Kind.UNRESTRICTED, Icons.Outlined.LockOpen, s(R.string.slash_usage_unrestricted)))
+            add(SlashEntry(SlashCommands.GROUP_COMMAND, s(R.string.group_command_title), s(R.string.slash_group_hint),
+                SlashCommands.Kind.GROUP, Icons.Outlined.Groups, s(R.string.slash_usage_group)))
             add(SlashEntry("/plan", s(R.string.slash_plan_title), s(R.string.slash_plan_hint), SlashCommands.Kind.PLAN,
                 Icons.Outlined.Checklist, s(R.string.slash_usage_plan)))
             add(SlashEntry(SlashCommands.SIDE_COMMAND, s(R.string.slash_btw_title), s(R.string.slash_btw_hint), SlashCommands.Kind.BTW,
