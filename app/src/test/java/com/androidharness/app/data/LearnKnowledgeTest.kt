@@ -25,11 +25,10 @@ class LearnKnowledgeTest {
         assertEquals("rust-programming", LearnKnowledge.slugify("Rust programming"))
         assertEquals("learn-c-the-hard-way", LearnKnowledge.slugify("  Learn C++ (the Hard Way!)  "))
         assertEquals("topic", LearnKnowledge.slugify("!!!"))
-        assertEquals(60, LearnKnowledge.slugify("word ".repeat(30)).length.let { slug ->
-            // capped so filenames stay sane
-            assertTrue(slug <= 61)
-            slug
-        })
+        val capped = LearnKnowledge.slugify("word ".repeat(30))
+        // capped so filenames stay sane
+        assertTrue(capped.length <= 48)
+        assertTrue(!capped.endsWith("-"))
     }
 
     @Test fun `merge adds, replaces by url, and caps note sizes`() {
