@@ -1,9 +1,10 @@
 name: Release APK
 
 # Builds the signed release APK (unit tests first), keeps it as a workflow
-# artifact, and refreshes the rolling "release-latest" prerelease with the
-# new file — so there is always a fresh release build to download, never a
-# stale one. Runs on demand and on every app change merged to main.
+# artifact, and publishes it to the versioned GitHub release (v<versionName>,
+# e.g. v4.1) as a full release — refreshed in place on every app change, so
+# the download is always the latest release build, never a stale one. Runs
+# on demand and on every app change merged to main.
 
 on:
   workflow_dispatch: {}
@@ -70,6 +71,7 @@ jobs:
           echo "name=${NAME}" >> "$GITHUB_OUTPUT"
           echo "stamp=${STAMP}" >> "$GITHUB_OUTPUT"
           echo "sha=${SHA}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Upload artifact (Actions tab, kept 30 days)
         uses: actions/upload-artifact@v7
@@ -78,21 +80,23 @@ jobs:
           path: dist/*
           retention-days: 30
 
-      - name: Publish fresh release prerelease
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
           APK_NAME: ${{ steps.apk.outputs.name }}
           STAMP: ${{ steps.apk.outputs.stamp }}
           SHA: ${{ steps.apk.outputs.sha }}
+          VERSION: ${{ steps.apk.outputs.version }}
         run: |
-          NOTES="Rolling release build of AndroidHarness, refreshed on every app change to main."
-          NOTES="${NOTES}"$'\n\n'"Built ${STAMP} UTC from commit ${SHA}. Unit tests passed; the APK below is the release variant signed for installs. This prerelease is replaced in place by each newer build, so the download is always the latest release."
-          if ! gh release view release-latest --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
-            gh release create release-latest --repo "${GITHUB_REPOSITORY}" \
-              --title "AndroidHarness release (rolling)" --prerelease \
+          TAG="v${VERSION}"
+          NOTES="AndroidHarness ${VERSION} — signed release build; unit tests passed."
+          NOTES="${NOTES}"$'\n\n'"Built ${STAMP} UTC from commit ${SHA}. This release is refreshed in place by each newer app build, so the download always carries the latest release APK for ${VERSION}."
+          if ! gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release create "${TAG}" --repo "${GITHUB_REPOSITORY}" \
+              --title "AndroidHarness ${VERSION}" \
               --target "${GITHUB_SHA}" --notes "${NOTES}"
           else
-            gh release edit release-latest --repo "${GITHUB_REPOSITORY}" \
-              --prerelease --title "AndroidHarness release (rolling)" --notes "${NOTES}"
+            gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" \
+              --title "AndroidHarness ${VERSION}" --notes "${NOTES}"
           fi
-          gh release upload release-latest --repo "${GITHUB_REPOSITORY}" "dist/${APK_NAME}" --clobber
+          gh release upload "${TAG}" --repo "${GITHUB_REPOSITORY}" "dist/${APK_NAME}" --clobber
