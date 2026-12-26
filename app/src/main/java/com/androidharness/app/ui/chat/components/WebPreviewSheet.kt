@@ -194,7 +194,8 @@ fun WebPreviewSheet(
     // Opened from a source chip: the page grows out of the chip that was tapped.
     val revealOrigin = remember { PreviewOrigin.take() }
 
-    val effectiveInitial = if (startAtSources) null else initialTarget ?: browserController?.getActiveUrl()
+    val effectiveInitial = if (startAtSources) null else (initialTarget ?: browserController?.getActiveUrl())
+        ?.takeUnless { it.isBlank() || it == "about:blank" }
     var stage by remember {
         mutableStateOf(if (!effectiveInitial.isNullOrBlank()) WebPreviewStage.WEB_VIEW else WebPreviewStage.SOURCE_HUB)
     }
@@ -1215,6 +1216,9 @@ private fun WebPageView(
                         webViewRef = this
                         browserController?.bindActiveWebView(this)
                         load(target)
+                        // Created while the sheet is still animating in, a WebView can
+                        // miss its first draw and stay blank white; nudge it once attached.
+                        post { requestLayout(); invalidate() }
                     }
                 },
                 modifier = Modifier.fillMaxSize(),

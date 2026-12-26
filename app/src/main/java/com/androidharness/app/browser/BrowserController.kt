@@ -286,7 +286,7 @@ class BrowserController(
         mainHandler.post {
             if (headlessWebView !== wv) return@post
             runCatching { (wv.parent as? android.view.ViewGroup)?.removeView(wv) }
-            offscreen.host(wv)
+            hostWebView(wv)
         }
     }
 
@@ -379,6 +379,22 @@ class BrowserController(
         runCatching { getOrCreateWebView().url }.getOrNull()
     }
 
+    /**
+     * Puts the background WebView in a real (offscreen) window so it renders.
+     * If the device refuses a virtual display, parks the view behind the
+     * activity content instead of leaving it windowless — a windowless
+     * WebView captures as a blank white page.
+     */
+    private fun hostWebView(wv: WebView) {
+        if (offscreen.host(wv)) return
+        readCaptureHost?.get()?.let { host ->
+            runCatching {
+                (wv.parent as? android.view.ViewGroup)?.removeView(wv)
+                host.addView(wv, 0, android.widget.FrameLayout.LayoutParams(1080, 1920))
+            }
+        }
+    }
+
     private suspend fun getOrCreateWebView(): WebView = withContext(Dispatchers.Main) {
         activeWebViewRef?.get()?.let { return@withContext it }
         headlessWebView?.let { return@withContext it }
@@ -455,7 +471,7 @@ class BrowserController(
             setDownloadListener(downloadListener)
         }
         headlessWebView = wv
-        offscreen.host(wv)
+        hostWebView(wv)
         wv.loadUrl("about:blank")
         wv
     }

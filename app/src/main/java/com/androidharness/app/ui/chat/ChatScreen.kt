@@ -361,7 +361,7 @@ private fun ChatScreenContent(
         )
     }
     fun watchBrowser(target: String?) {
-        webPreviewUrl = target ?: viewModel.container.browser.getActiveUrl()?.takeUnless { it == "about:blank" }
+        webPreviewUrl = target?.takeUnless { it == "about:blank" } ?: viewModel.container.browser.getActiveUrl()?.takeUnless { it == "about:blank" }
         showWebPreview = true
     }
     val browserTargets = remember(state.messages) { BrowserToolActivity.targets(state.messages) }

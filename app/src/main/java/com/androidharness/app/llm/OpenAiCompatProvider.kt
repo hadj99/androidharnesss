@@ -273,10 +273,15 @@ class OpenAiCompatProvider(
         if (err != null || choice?.get("finish_reason")?.primitiveOrAbsent()?.contentOrNull == "error") {
             val message = when (err) {
                 is JsonPrimitive -> err.contentOrNull
-                is JsonObject -> (err["message"] as? JsonPrimitive)?.contentOrNull
+                // Unwrap gateway wrappers (e.g. OpenRouter's generic message with
+                // the upstream reply nested in metadata.raw) so the failure
+                // shows the provider's actual reason, not "Provider returned error".
+                is JsonObject -> ProviderErrorText.reason(buildJsonObject { put("error", err) }.toString())
+                    ?: (err["message"] as? JsonPrimitive)?.contentOrNull
                 else -> null
             } ?: "Upstream server error"
             val code = ((err as? JsonObject)?.get("code") as? JsonPrimitive)?.intOrNull
+                ?: providerErrorStatus(err as? JsonObject)
             // Incomplete arguments must never become executable tool calls,
             // even if the gateway follows the error with [DONE] or a finish chunk.
             acc.clear()
