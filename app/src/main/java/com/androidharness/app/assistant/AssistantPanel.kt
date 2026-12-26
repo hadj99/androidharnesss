@@ -69,6 +69,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import com.androidharness.app.llm.ModelCatalog
+import com.androidharness.app.llm.effectiveApiKey
 import com.androidharness.app.ui.chat.components.ModelPickerSheet
 import com.androidharness.app.ui.settings.ProviderManagerSheet
 import androidx.compose.material3.IconButtonDefaults
@@ -596,7 +597,7 @@ private fun AssistantPanel(
                             Box(Modifier.fillMaxWidth().height(bodyDp).graphicsLayer { alpha = (body / revealPx).coerceIn(0f, 1f) }) {
                                 if (state.hasConversation) {
                                     PanelBody(
-                                        state = state, settings = settings, tts = tts, controller = controller, scroll = scroll,
+                                        state = state, settings = settings, tts = tts, controller = controller, container = container, scroll = scroll,
                                         sentAt = sentAt.takeIf { it > 0L },
                                         onContentHeight = { contentPx = it },
                                         onQuestionTop = { questionTop = it },
@@ -1002,6 +1003,7 @@ private fun PanelBody(
     settings: AppSettings,
     tts: TtsState,
     controller: AssistantController,
+    container: AppContainer,
     scroll: ScrollState,
     sentAt: Long?,
     onContentHeight: (Int) -> Unit,

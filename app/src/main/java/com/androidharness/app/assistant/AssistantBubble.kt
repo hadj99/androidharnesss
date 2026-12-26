@@ -100,7 +100,7 @@ internal fun AssistantBubble(container: AppContainer) {
                             open = true
                         }
                     }
-                    .size(bubblePx.let { with(density) { it.toDp() } })
+                    .size(56.dp)
                     .shadow(6.dp, CircleShape)
                     .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
