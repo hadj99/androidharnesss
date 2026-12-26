@@ -1712,6 +1712,9 @@ private fun ChatScreenContent(
                 onToggleDualPlanning = viewModel::toggleDualPlanning,
                 onOpenContext = { showContext = true },
                 onOpenChatSettings = { showChatSettings = true },
+                onOpenLearn = { viewModel.openLearnSheet() },
+                onToggleUnrestricted = { viewModel.toggleUnrestrictedFromSlash() },
+                onOpenGroup = { viewModel.openGroupSheet() },
                 onOpenSources = { chatSources = null; showChatSources = true },
                 chatPinned = state.sessionId in globalSettings.pinnedSessions,
                 chatArchived = state.sessionId in globalSettings.archivedSessions,
@@ -3099,7 +3102,10 @@ private fun ChatScreenContent(
                     attachedSkills = attachedSkills,
                     onValueChange = { input ->
                         composerValue = input
-                        slashExpanded = !state.conversation.isChat
+                        // Code always arms the "/" menu; Chat arms it while a /word is
+                        // typed (its menu offers /learn, /unrestricted and /group).
+                        slashExpanded = !state.conversation.isChat ||
+                            SlashCommands.menuQuery(input.text, input.selection.end) is SlashCommands.MenuQuery.Typing
                     },
                     onRemoveSkill = { attachedSkills = attachedSkills - it },
                     onSend = { sendComposer(null) },
