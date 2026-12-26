@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"වෙබ් ලිපිනය ඇතුළත් කරන්න"</string>
+    <string name="browser_page_agent_activity">"නියෝජිතයා කරන්නේ කුමක්ද"</string>
+    <string name="browser_page_no_activity">"තවම කිසිවක් නැත. නියෝජිතයා බ්‍රවුස් කරන විට එහි පියවර මෙහි දිස් වේ."</string>
+    <string name="learn_panel_title">"ඉගෙන ගනිමින්: %1$s"</string>
+    <string name="learn_panel_sources">"භාවිතා කරන මූලාශ්‍ර"</string>
+    <string name="learn_panel_saved">"මූලාශ්‍ර %2$d න් %1$d ක් සුරකින ලදී"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s ගත විය · තව %2$s ක් පමණ ඉතිරිව ඇත"</string>
+    <string name="learn_panel_eta_estimating">"%1$s ගත විය · ඉතිරි කාලය ඇස්තමේන්තු කරමින්…"</string>
+    <string name="learn_panel_all_saved">"මූලාශ්‍ර %1$d ම සියල්ලම සුරකින ලදී — අවසන් කරමින්"</string>
+    <string name="learn_panel_no_sources">"ගුරු සැලසුම ලැබුණු සැණින් මූලාශ්‍ර මෙහි දිස් වේ."</string>
+    <string name="learn_panel_saved_badge">"සුරකින ලදී"</string>
+    <string name="terminal_agent_activity">"නියෝජිත ක්‍රියාකාරකම්"</string>
+    <string name="terminal_agent_empty">"නියෝජිතයාගේ ටර්මිනල් විධාන තවම නැත. shell විධාන ක්‍රියාත්මක කරන විට ඒවා මෙහි දිස් වේ."</string>
+    <string name="terminal_agent_exit">"පිටත් වීමේ කේතය %1$d"</string>
+    <string name="terminal_agent_blocked">"ප්‍රතිපත්තියෙන් අවහිර කරන ලදී"</string>
+    <string name="terminal_agent_background">"පසුබිම"</string>
+</resources>

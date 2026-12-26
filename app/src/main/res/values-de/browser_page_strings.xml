@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Webadresse eingeben"</string>
+    <string name="browser_page_agent_activity">"Was der Agent tut"</string>
+    <string name="browser_page_no_activity">"Noch nichts. Wenn der Agent browsed, erscheinen seine Schritte hier."</string>
+    <string name="learn_panel_title">"Lernen: %1$s"</string>
+    <string name="learn_panel_sources">"Quellen, die verwendet werden"</string>
+    <string name="learn_panel_saved">"%1$d von %2$d Quellen gespeichert"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s vergangen · noch ca. %2$s"</string>
+    <string name="learn_panel_eta_estimating">"%1$s vergangen · Restzeit wird geschätzt…"</string>
+    <string name="learn_panel_all_saved">"Alle %1$d Quellen gespeichert — wird abgeschlossen"</string>
+    <string name="learn_panel_no_sources">"Quellen erscheinen hier, sobald der Plan des Lehrers bereit ist."</string>
+    <string name="learn_panel_saved_badge">"Gespeichert"</string>
+    <string name="terminal_agent_activity">"Agent-Aktivität"</string>
+    <string name="terminal_agent_empty">"Noch keine Terminal-Befehle des Agenten. Wenn der Agent Shell-Befehle ausführt, erscheinen sie hier."</string>
+    <string name="terminal_agent_exit">"Exit %1$d"</string>
+    <string name="terminal_agent_blocked">"Von Richtlinie blockiert"</string>
+    <string name="terminal_agent_background">"Hintergrund"</string>
+</resources>

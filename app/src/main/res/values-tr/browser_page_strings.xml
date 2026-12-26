@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Web adresini girin"</string>
+    <string name="browser_page_agent_activity">"Ajan ne yapıyor"</string>
+    <string name="browser_page_no_activity">"Henüz bir şey yok. Ajan gezindikçe adımları burada görünür."</string>
+    <string name="learn_panel_title">"Öğreniyor: %1$s"</string>
+    <string name="learn_panel_sources">"Kullanılacak kaynaklar"</string>
+    <string name="learn_panel_saved">"%2$d kaynaktan %1$d'i kaydedildi"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s geçti · yaklaşık %2$s kaldı"</string>
+    <string name="learn_panel_eta_estimating">"%1$s geçti · kalan süre tahmin ediliyor…"</string>
+    <string name="learn_panel_all_saved">"%1$d kaynağın tamamı kaydedildi — tamamlanıyor"</string>
+    <string name="learn_panel_no_sources">"Öğretmenin planı gelir gelmez kaynaklar burada görünür."</string>
+    <string name="learn_panel_saved_badge">"Kaydedildi"</string>
+    <string name="terminal_agent_activity">"Ajan etkinliği"</string>
+    <string name="terminal_agent_empty">"Henüz ajan terminal komutu yok. Shell komutları çalıştıkça burada görünür."</string>
+    <string name="terminal_agent_exit">"çıkış kodu %1$d"</string>
+    <string name="terminal_agent_blocked">"İlkeyle engellendi"</string>
+    <string name="terminal_agent_background">"arka plan"</string>
+</resources>

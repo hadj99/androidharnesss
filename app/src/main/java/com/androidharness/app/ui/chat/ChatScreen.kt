@@ -209,6 +209,7 @@ fun ChatScreen(
     searchMessageId: String? = null,
     onSelectSection: (com.androidharness.app.data.ConversationKind) -> Unit = {},
     onNavigateToMessage: (String, String?) -> Unit = { sid, _ -> onNavigateToSession(sid) },
+    onOpenBrowserPage: () -> Unit = {},
 ) {
     ChatAppearance {
         // Start from the canvas the previous screen was showing; the bare default would paint
@@ -219,7 +220,7 @@ fun ChatScreen(
         val conversation by viewModel.state.collectAsStateWithLifecycle()
         com.androidharness.app.ui.theme.HarnessCanvasBackdrop(appearance.harnessCanvas, conversation.conversation.isChat, Modifier.fillMaxSize()) {
         ChatScreenContent(viewModel, onOpenDrawer, onOpenFile, onNewChat, onOpenTerminal,
-            onOpenFiles, onOpenSubagent, onOpenSettings, onNavigateToSession, searchMessageId, onSelectSection, onNavigateToMessage)
+            onOpenFiles, onOpenSubagent, onOpenSettings, onNavigateToSession, searchMessageId, onSelectSection, onNavigateToMessage, onOpenBrowserPage)
         }
     }
 }
@@ -239,6 +240,7 @@ private fun ChatScreenContent(
     searchMessageId: String? = null,
     onSelectSection: (com.androidharness.app.data.ConversationKind) -> Unit = {},
     onNavigateToMessage: (String, String?) -> Unit = { sid, _ -> onNavigateToSession(sid) },
+    onOpenBrowserPage: () -> Unit = {},
 ) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
     // Lazy list content and its derived lookup maps must use the same snapshot.
@@ -1706,6 +1708,7 @@ private fun ChatScreenContent(
                     activeModelPickerTarget = state.modelSelectionTarget
                 },
                 onOpenTerminal = onOpenTerminal,
+                onOpenBrowserPage = onOpenBrowserPage,
                 onSetThinking = viewModel::setThinkingLevel,
                 onSetPermission = viewModel::setPermissionMode,
                 onSetMode = viewModel::setMode,
@@ -2970,6 +2973,7 @@ private fun ChatScreenContent(
                     com.androidharness.app.ui.chat.components.LearnProgressPill(
                         session = learnSession,
                         onStop = { viewModel.stopLearning() },
+                        onClick = onOpenBrowserPage,
                     )
                 }
                 if (state.conversation.group != null) {

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"웹 주소 입력"</string>
+    <string name="browser_page_agent_activity">"에이전트 작업 중"</string>
+    <string name="browser_page_no_activity">"아직 없음. 에이전트가 탐색하면 단계가 여기에 표시됩니다."</string>
+    <string name="learn_panel_title">"학습 중: %1$s"</string>
+    <string name="learn_panel_sources">"사용할 출처"</string>
+    <string name="learn_panel_saved">"%2$d개 중 %1$d개 출처 저장됨"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s 경과 · 약 %2$s 남음"</string>
+    <string name="learn_panel_eta_estimating">"%1$s 경과 · 남은 시간 추정 중…"</string>
+    <string name="learn_panel_all_saved">"%1$d개 출처 모두 저장됨 — 마무리 중"</string>
+    <string name="learn_panel_no_sources">"선생님의 계획이 도착하면 출처가 여기에 표시됩니다."</string>
+    <string name="learn_panel_saved_badge">"저장됨"</string>
+    <string name="terminal_agent_activity">"에이전트 활동"</string>
+    <string name="terminal_agent_empty">"아직 에이전트 터미널 명령이 없습니다. 셸 명령을 실행하면 여기에 표시됩니다."</string>
+    <string name="terminal_agent_exit">"종료 코드 %1$d"</string>
+    <string name="terminal_agent_blocked">"정책으로 차단됨"</string>
+    <string name="terminal_agent_background">"백그라운드"</string>
+</resources>

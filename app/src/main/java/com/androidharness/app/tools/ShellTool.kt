@@ -56,10 +56,17 @@ class ShellTool(
                 if (remote != null) File(remote.commandPath(args["cwd"]?.jsonPrimitive?.content ?: "."))
                 else resolveShellWorkingDirectory(args["cwd"]?.jsonPrimitive?.content, root, ctx.sandboxOff)
 
+            // Mirror every agent shell run into the Terminal page's Agent
+            // activity feed so the user can watch commands and output live.
+            val logId = com.androidharness.app.data.AgentTerminalLog.begin(
+                rawCommand, cwd.path, ctx.sessionId,
+            )
+
             // Full access skips the denylist re-check; the engine already
             // gated this call against the same policy.
             val deny = if (ctx.sandboxOff) null else ShellPolicy.denyReason(rawCommand, root, cwd, ctx.skills?.folders().orEmpty())
             if (deny != null) {
+                com.androidharness.app.data.AgentTerminalLog.finish(logId, null, deny, blocked = true)
                 return@withContext ToolResult(false, deny)
             }
 
@@ -75,8 +82,24 @@ class ShellTool(
                 afterTar to listOfNotNull(npmNote, tarNote).joinToString("\n").ifBlank { null }
             }
 
-            val res = if (remote != null) remote.run(command, cwd.path, timeoutSec * 1000, MAX_OUTPUT_CHARS * 2)
+            val res = try {
+                if (remote != null) remote.run(command, cwd.path, timeoutSec * 1000, MAX_OUTPUT_CHARS * 2)
                 else router.run(PluginBinPath.prefix(ctx, command), cwd, timeoutSec * 1000, MAX_OUTPUT_CHARS * 2)
+            } catch (e: Exception) {
+                com.androidharness.app.data.AgentTerminalLog.finish(logId, null, e.message ?: e.toString())
+                throw e
+            }
+            com.androidharness.app.data.AgentTerminalLog.finish(
+                logId,
+                res.exitCode,
+                buildString {
+                    append(res.rawOutput)
+                    if (res.rawStderr.isNotEmpty()) {
+                        if (isNotEmpty()) append('\n')
+                        append(res.rawStderr)
+                    }
+                },
+            )
 
             val isSymlink = rawCommand.contains("ln ") && (rawCommand.contains("-s") || rawCommand.contains("--symbolic"))
             val hasSymlinkError = isSymlink && (res.exitCode != 0 || res.rawOutput.contains("Permission denied", true) || res.rawStderr.contains("Permission denied", true) || res.rawOutput.contains("Operation not permitted", true) || res.rawStderr.contains("Operation not permitted", true))

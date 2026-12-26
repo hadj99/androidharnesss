@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"输入网址"</string>
+    <string name="browser_page_agent_activity">"智能体正在做什么"</string>
+    <string name="browser_page_no_activity">"暂无内容。智能体浏览时，其步骤将显示在这里。"</string>
+    <string name="learn_panel_title">"正在学习 %1$s"</string>
+    <string name="learn_panel_sources">"将要使用的来源"</string>
+    <string name="learn_panel_saved">"已保存 %1$d / %2$d 个来源"</string>
+    <string name="learn_panel_elapsed_eta">"已用 %1$s · 约还剩 %2$s"</string>
+    <string name="learn_panel_eta_estimating">"已用 %1$s · 正在估算剩余时间…"</string>
+    <string name="learn_panel_all_saved">"%1$d 个来源已全部保存 — 正在收尾"</string>
+    <string name="learn_panel_no_sources">"教师计划一到，来源就会出现在这里。"</string>
+    <string name="learn_panel_saved_badge">"已保存"</string>
+    <string name="terminal_agent_activity">"智能体活动"</string>
+    <string name="terminal_agent_empty">"暂无智能体终端命令。智能体运行 shell 命令后将显示在这里。"</string>
+    <string name="terminal_agent_exit">"退出码 %1$d"</string>
+    <string name="terminal_agent_blocked">"已被策略阻止"</string>
+    <string name="terminal_agent_background">"后台"</string>
+</resources>

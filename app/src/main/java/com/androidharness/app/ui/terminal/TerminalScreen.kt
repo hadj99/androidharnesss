@@ -29,6 +29,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ContentPaste
@@ -88,6 +89,7 @@ fun TerminalScreen(
     val accessPrefs by container.deviceAccess.preferences.collectAsStateWithLifecycle()
     val accessScope = rememberCoroutineScope()
     var showAccess by remember { mutableStateOf(false) }
+    var showAgent by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     var inputValue by androidx.compose.runtime.saveable.rememberSaveable(stateSaver = TextFieldValue.Saver) {
@@ -183,6 +185,19 @@ fun TerminalScreen(
                 },
                 onBack = onBack,
                 actions = {
+                    IconButton(onClick = { showAgent = !showAgent }) {
+                        Icon(
+                            Icons.Outlined.History,
+                            contentDescription = uiContext.getString(R.string.terminal_agent_activity),
+                            tint = if (showAgent) scheme.primary else scheme.onSurfaceVariant,
+                        )
+                    }
+                    if (showAgent) {
+                        IconButton(onClick = { com.androidharness.app.data.AgentTerminalLog.clear() }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = uiContext.getString(R.string.ui_clear_output), tint = scheme.onSurfaceVariant)
+                        }
+                        return@AppHeader
+                    }
                     if (interactiveAvailable) {
                         com.androidharness.app.ui.common.IconToggleButton(
                             checked = interactive,
@@ -244,6 +259,10 @@ fun TerminalScreen(
             )
         },
     ) { padding ->
+        if (showAgent) {
+            AgentTerminalPane(sessionId = sessionId, modifier = Modifier.padding(padding))
+            return@Scaffold
+        }
         if (interactive) {
             com.androidharness.app.ui.common.LeftToRightContent {
                 InteractiveTerminalPane(

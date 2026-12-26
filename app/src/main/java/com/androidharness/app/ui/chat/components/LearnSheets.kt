@@ -57,9 +57,10 @@ fun LearnProgressPill(
     session: LearnSession,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
+    onClick: () -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.School, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

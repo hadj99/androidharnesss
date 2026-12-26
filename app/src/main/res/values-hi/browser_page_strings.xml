@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"वेब पता दर्ज करें"</string>
+    <string name="browser_page_agent_activity">"एजेंट क्या कर रहा है"</string>
+    <string name="browser_page_no_activity">"अभी कुछ नहीं। जब एजेंट ब्राउज़ करेगा, उसके चरण यहाँ दिखाई देंगे।"</string>
+    <string name="learn_panel_title">"सीख रहे हैं: %1$s"</string>
+    <string name="learn_panel_sources">"जिन स्रोतों का उपयोग होगा"</string>
+    <string name="learn_panel_saved">"%2$d में से %1$d स्रोत सहेजे गए"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s बीता · लगभग %2$s बचा"</string>
+    <string name="learn_panel_eta_estimating">"%1$s बीता · शेष समय का अनुमान लगाया जा रहा है…"</string>
+    <string name="learn_panel_all_saved">"सभी %1$d स्रोत सहेजे गए — समापन हो रहा है"</string>
+    <string name="learn_panel_no_sources">"शिक्षक की योजना आते ही स्रोत यहाँ दिखाई देंगे।"</string>
+    <string name="learn_panel_saved_badge">"सहेजा गया"</string>
+    <string name="terminal_agent_activity">"एजेंट गतिविधि"</string>
+    <string name="terminal_agent_empty">"अभी तक एजेंट के टर्मिनल कमांड नहीं हैं। जब वह shell कमांड चलाएगा, वे यहाँ दिखाई देंगे।"</string>
+    <string name="terminal_agent_exit">"निकास कोड %1$d"</string>
+    <string name="terminal_agent_blocked">"नीति द्वारा अवरुद्ध"</string>
+    <string name="terminal_agent_background">"पृष्ठभूमि"</string>
+</resources>

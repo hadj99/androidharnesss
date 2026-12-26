@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Введите веб-адрес"</string>
+    <string name="browser_page_agent_activity">"Что делает агент"</string>
+    <string name="browser_page_no_activity">"Пока пусто. Когда агент начнёт просмотр, его шаги появятся здесь."</string>
+    <string name="learn_panel_title">"Изучаем: %1$s"</string>
+    <string name="learn_panel_sources">"Источники, которые будут использоваться"</string>
+    <string name="learn_panel_saved">"Сохранено источников: %1$d из %2$d"</string>
+    <string name="learn_panel_elapsed_eta">"Прошло %1$s · осталось около %2$s"</string>
+    <string name="learn_panel_eta_estimating">"Прошло %1$s · оцениваем оставшееся время…"</string>
+    <string name="learn_panel_all_saved">"Все источники сохранены (%1$d) — завершаем"</string>
+    <string name="learn_panel_no_sources">"Источники появятся здесь, как только придёт план учителя."</string>
+    <string name="learn_panel_saved_badge">"Сохранено"</string>
+    <string name="terminal_agent_activity">"Активность агента"</string>
+    <string name="terminal_agent_empty">"Команд терминала агента пока нет. Когда агент выполнит shell-команды, они появятся здесь."</string>
+    <string name="terminal_agent_exit">"код %1$d"</string>
+    <string name="terminal_agent_blocked">"Заблокировано политикой"</string>
+    <string name="terminal_agent_background">"фон"</string>
+</resources>

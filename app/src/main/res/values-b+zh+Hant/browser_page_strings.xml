@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"輸入網址"</string>
+    <string name="browser_page_agent_activity">"智慧代理正在做什麼"</string>
+    <string name="browser_page_no_activity">"尚無內容。當代理瀏覽時，其步驟將顯示在這裡。"</string>
+    <string name="learn_panel_title">"正在學習 %1$s"</string>
+    <string name="learn_panel_sources">"將要使用的來源"</string>
+    <string name="learn_panel_saved">"已儲存 %1$d / %2$d 個來源"</string>
+    <string name="learn_panel_elapsed_eta">"已用 %1$s · 約還剩 %2$s"</string>
+    <string name="learn_panel_eta_estimating">"已用 %1$s · 正在估算剩餘時間…"</string>
+    <string name="learn_panel_all_saved">"%1$d 個來源已全部儲存 — 正在收尾"</string>
+    <string name="learn_panel_no_sources">"教師計畫一到，來源就會出現在這裡。"</string>
+    <string name="learn_panel_saved_badge">"已儲存"</string>
+    <string name="terminal_agent_activity">"代理活動"</string>
+    <string name="terminal_agent_empty">"尚無代理終端機命令。代理執行 shell 命令後將顯示在這裡。"</string>
+    <string name="terminal_agent_exit">"結束碼 %1$d"</string>
+    <string name="terminal_agent_blocked">"已被政策封鎖"</string>
+    <string name="terminal_agent_background">"背景"</string>
+</resources>

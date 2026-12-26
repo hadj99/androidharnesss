@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Web アドレスを入力"</string>
+    <string name="browser_page_agent_activity">"エージェントの作業中"</string>
+    <string name="browser_page_no_activity">"まだ何もありません。エージェントが閲覧すると手順がここに表示されます。"</string>
+    <string name="learn_panel_title">"学習中: %1$s"</string>
+    <string name="learn_panel_sources">"使用する情報源"</string>
+    <string name="learn_panel_saved">"%2$d 件中 %1$d 件の情報源を保存済み"</string>
+    <string name="learn_panel_elapsed_eta">"経過 %1$s · 残り約 %2$s"</string>
+    <string name="learn_panel_eta_estimating">"経過 %1$s · 残り時間を推定中…"</string>
+    <string name="learn_panel_all_saved">"%1$d 件すべての情報源を保存済み — 仕上げ中"</string>
+    <string name="learn_panel_no_sources">"先生のプランが届き次第、情報源がここに表示されます。"</string>
+    <string name="learn_panel_saved_badge">"保存済み"</string>
+    <string name="terminal_agent_activity">"エージェントの活動"</string>
+    <string name="terminal_agent_empty">"エージェントのターミナルコマンドはまだありません。シェルコマンドを実行するとここに表示されます。"</string>
+    <string name="terminal_agent_exit">"終了コード %1$d"</string>
+    <string name="terminal_agent_blocked">"ポリシーでブロック"</string>
+    <string name="terminal_agent_background">"バックグラウンド"</string>
+</resources>
