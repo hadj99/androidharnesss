@@ -62,8 +62,8 @@ android {
         applicationId = "com.androidharness.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 47
-        versionName = "4.7"
+        versionCode = 48
+        versionName = "4.8"
         buildConfigField("String", "GITHUB_CLIENT_ID", "\"$githubClientId\"")
         buildConfigField("boolean", "PLAY_DISTRIBUTION", (distributionChannel == "play").toString())
         if (hasNdk) {
@@ -80,8 +80,10 @@ android {
 
     signingConfigs {
         getByName("debug") {
-            // Prefer the stable debug key kept in the gitignored signing-keys/
-            // folder. AGP's default path is machine-dependent (it resolved to
+            // Prefer the stable debug key committed in signing-keys/ so every
+            // CI release is signed with the same key (an in-place upgrade must
+            // keep the installed signature, or Android refuses the install).
+            // AGP's default path is machine-dependent (it resolved to
             // ~/.config/.android on this box and silently generated a fresh
             // key there), and a stray debug keystore makes every install on a
             // device that already has the app fail with a signature mismatch.
