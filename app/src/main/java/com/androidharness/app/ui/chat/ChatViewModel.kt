@@ -1341,6 +1341,12 @@ class ChatViewModel(
         _state.update { it.copy(learnSheetDraft = null) }
     }
 
+    /** Opens the learn sheet (header menu). */
+    fun openLearnSheet() {
+        refreshLearnPacks()
+        _state.update { it.copy(learnSheetDraft = "") }
+    }
+
     /** Starts (or restarts) a study session on this chat from the learn sheet. */
     fun startLearning(topic: String, depth: com.androidharness.app.data.LearnDepth) {
         val clean = topic.trim()

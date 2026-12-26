@@ -39,7 +39,10 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.ForkRight
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.QueryStats
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Shield
@@ -128,6 +131,9 @@ internal fun MainHeader(
     searchDepth: com.androidharness.app.data.SearchDepth = com.androidharness.app.data.SearchDepth.AUTO,
     onSetSearchDepth: (com.androidharness.app.data.SearchDepth) -> Unit = {},
     onOpenChatSettings: (() -> Unit)? = null,
+    onOpenLearn: () -> Unit = {},
+    onToggleUnrestricted: () -> Unit = {},
+    onOpenGroup: () -> Unit = {},
     onOpenSources: (() -> Unit)? = null,
     chatPinned: Boolean = false,
     chatArchived: Boolean = false,
@@ -152,7 +158,7 @@ internal fun MainHeader(
             workspaceName = workspaceName, onOpenDrawer = onOpenDrawer,
             searchDepth = searchDepth, onSetSearchDepth = onSetSearchDepth, onFind = onFind,
             onOpenChatSettings = onOpenChatSettings, onOpenSources = onOpenSources,
-            chatPinned = chatPinned, chatArchived = chatArchived, onToggleChatPin = onToggleChatPin, onToggleChatArchive = onToggleChatArchive)
+            chatPinned = chatPinned, chatArchived = chatArchived, onToggleChatPin = onToggleChatPin, onToggleChatArchive = onToggleChatArchive, onOpenLearn = onOpenLearn, onToggleUnrestricted = onToggleUnrestricted, onOpenGroup = onOpenGroup)
         }
         return
     }
@@ -276,6 +282,21 @@ internal fun MainHeader(
                                     )
                                 },
                                 onClick = { menu = false; thinkingMenu = true },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(uiContext.getString(R.string.learn_command_title)) },
+                                leadingIcon = { Icon(Icons.Outlined.School, contentDescription = null) },
+                                onClick = { menu = false; onOpenLearn() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(uiContext.getString(R.string.unrestricted_mode_title)) },
+                                leadingIcon = { Icon(Icons.Outlined.LockOpen, contentDescription = null) },
+                                onClick = { menu = false; onToggleUnrestricted() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(uiContext.getString(R.string.group_command_title)) },
+                                leadingIcon = { Icon(Icons.Outlined.Groups, contentDescription = null) },
+                                onClick = { menu = false; onOpenGroup() },
                             )
                             if (!conversation.isChat) DropdownMenuItem(
                                 text = { Text(uiContext.getString(R.string.ui_permission, (localizedOption(permissionMode.label)).toString())) },
@@ -409,6 +430,9 @@ private fun DesktopConversationHeader(
     onSetSearchDepth: (com.androidharness.app.data.SearchDepth) -> Unit,
     onFind: (() -> Unit)? = null,
     onOpenChatSettings: (() -> Unit)? = null,
+    onOpenLearn: () -> Unit = {},
+    onToggleUnrestricted: () -> Unit = {},
+    onOpenGroup: () -> Unit = {},
     onOpenSources: (() -> Unit)? = null,
     chatPinned: Boolean = false,
     chatArchived: Boolean = false,
@@ -467,6 +491,21 @@ private fun DesktopConversationHeader(
                         onClick = { menu = false; onFind?.invoke() },
                     )
                     DropdownMenuItem(text = { Text(uiContext.getString(R.string.ui_context_limits)) }, onClick = { menu = false; onContext() })
+                    DropdownMenuItem(
+                        text = { Text(uiContext.getString(R.string.learn_command_title)) },
+                        leadingIcon = { Icon(Icons.Outlined.School, contentDescription = null) },
+                        onClick = { menu = false; onOpenLearn() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(uiContext.getString(R.string.unrestricted_mode_title)) },
+                        leadingIcon = { Icon(Icons.Outlined.LockOpen, contentDescription = null) },
+                        onClick = { menu = false; onToggleUnrestricted() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(uiContext.getString(R.string.group_command_title)) },
+                        leadingIcon = { Icon(Icons.Outlined.Groups, contentDescription = null) },
+                        onClick = { menu = false; onOpenGroup() },
+                    )
                     if (chatOnly) DropdownMenuItem(
                         text = { Text(uiContext.getString(R.string.chat_settings_title)) },
                         onClick = { menu = false; onOpenChatSettings?.invoke() },
