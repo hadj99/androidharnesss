@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">浏览器控制</string>
+    <string name="assistant_browser_control_desc">允许助手在应用内浏览器中打开页面、点击和输入</string>
+    <string name="assistant_bubble_desc">助手。让它在应用中完成任务</string>
+</resources>

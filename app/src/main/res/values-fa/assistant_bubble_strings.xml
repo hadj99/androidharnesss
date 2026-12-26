@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">کنترل مرورگر</string>
+    <string name="assistant_browser_control_desc">به دستیار اجازه دهید صفحات را باز کند، کلیک کند و در مرورگر درون برنامه تایپ کند</string>
+    <string name="assistant_bubble_desc">دستیار. از او بخواهید کارهایی در برنامه انجام دهد</string>
+</resources>

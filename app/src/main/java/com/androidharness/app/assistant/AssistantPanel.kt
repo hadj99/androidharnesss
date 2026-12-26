@@ -67,6 +67,11 @@ import androidx.compose.material.icons.rounded.Screenshot
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Switch
+import com.androidharness.app.llm.ModelCatalog
+import com.androidharness.app.llm.effectiveApiKey
+import com.androidharness.app.ui.chat.components.ModelPickerSheet
+import com.androidharness.app.ui.settings.ProviderManagerSheet
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -217,7 +222,7 @@ internal fun AssistantPanelRoot(
         val state by controller.state.collectAsStateWithLifecycle()
         val tts by container.tts.state.collectAsStateWithLifecycle()
         val voice = rememberVoiceInputController(container)
-        AssistantPanel(state, s, tts, voice, controller, showKey, visible, onDismiss, onContinue, onOpenUrl)
+        AssistantPanel(state, s, tts, voice, controller, showKey, visible, onDismiss, onContinue, onOpenUrl, container)
     }
 }
 
@@ -303,6 +308,7 @@ private fun AssistantPanel(
     onDismiss: () -> Unit,
     onContinue: () -> Unit,
     onOpenUrl: (String) -> Unit,
+    container: AppContainer,
 ) {
     val scheme = MaterialTheme.colorScheme
     val density = LocalDensity.current
@@ -591,7 +597,7 @@ private fun AssistantPanel(
                             Box(Modifier.fillMaxWidth().height(bodyDp).graphicsLayer { alpha = (body / revealPx).coerceIn(0f, 1f) }) {
                                 if (state.hasConversation) {
                                     PanelBody(
-                                        state = state, settings = settings, tts = tts, controller = controller, scroll = scroll,
+                                        state = state, settings = settings, tts = tts, controller = controller, container = container, scroll = scroll,
                                         sentAt = sentAt.takeIf { it > 0L },
                                         onContentHeight = { contentPx = it },
                                         onQuestionTop = { questionTop = it },
@@ -603,7 +609,7 @@ private fun AssistantPanel(
                                 } else {
                                     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 4.dp),
                                         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        ModelLine(state, controller::setThinking)
+                                        ModelLine(container, settings, state, controller::setThinking, controller::setBrowserAllowed)
                                         ScreenPreview(state, Modifier.weight(1f).fillMaxWidth())
                                     }
                                 }
@@ -790,12 +796,19 @@ private fun VoiceLine(voice: PanelVoice) {
 /** The model that answers here, and how hard it thinks, which the user can change in place. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ModelLine(state: AssistantUiState, onThinking: (ThinkingLevel) -> Unit) {
+private fun ModelLine(container: AppContainer, settings: AppSettings, state: AssistantUiState, onThinking: (ThinkingLevel) -> Unit, onBrowserAllowedChange: (Boolean) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val thinking = state.thinking
     val levels = thinking?.spec?.levels.orEmpty()
     val pickable = thinking != null && thinking.customLevel == null && levels.size > 1
     var picking by remember { mutableStateOf(false) }
+    var pickingModel by remember { mutableStateOf(false) }
+    var managing by remember { mutableStateOf(false) }
+    val uiContext = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val providers by container.providers.providers.collectAsStateWithLifecycle(initialValue = emptyList())
+    val catalogs by container.providers.catalogs.collectAsStateWithLifecycle(initialValue = emptyMap())
+    val pickerProviderId = settings.assistantProviderId ?: settings.activeProviderId ?: providers.firstOrNull()?.id
     val chip = when {
         thinking == null || thinking.spec.style == ThinkingSpecs.Style.NONE -> null
         thinking.customLevel != null -> stringResource(R.string.assistant_thinking_level, thinking.label)
@@ -809,6 +822,9 @@ private fun ModelLine(state: AssistantUiState, onThinking: (ThinkingLevel) -> Un
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(state.modelLabel.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                 color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextButton(onClick = { pickingModel = true }) {
+                Text(stringResource(R.string.assistant_settings_model_choose))
+            }
             if (chip != null) {
                 val turn by animateFloatAsState(if (picking) 180f else 0f, spring(dampingRatio = 0.6f, stiffness = 420f), label = "thinkingChevron")
                 val pickLabel = stringResource(R.string.assistant_thinking_pick)
@@ -828,6 +844,13 @@ private fun ModelLine(state: AssistantUiState, onThinking: (ThinkingLevel) -> Un
                     }
                 }
             }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.assistant_browser_control), style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
+                Text(stringResource(R.string.assistant_browser_control_desc), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant)
+            }
+            Switch(checked = settings.assistantBrowserAllowed, onCheckedChange = onBrowserAllowedChange)
         }
         AnimatedVisibility(
             picking && pickable,
@@ -850,6 +873,74 @@ private fun ModelLine(state: AssistantUiState, onThinking: (ThinkingLevel) -> Un
             }
         }
     }
+
+    if (pickingModel) ModelPickerSheet(
+        providers = providers,
+        activeProviderId = pickerProviderId,
+        activeModel = if (settings.assistantProviderId == null) settings.activeModel else settings.assistantModel,
+        catalogs = catalogs,
+        onDismiss = { pickingModel = false },
+        onSelect = { providerId, model ->
+            scope.launch { container.settings.setAssistantModel(providerId, model) }
+            pickingModel = false
+        },
+        onRefreshCatalog = { providerId ->
+            val provider = providers.firstOrNull { it.id == providerId }
+            val key = container.providers.apiKey(providerId)
+            when {
+                provider == null -> uiContext.getString(R.string.ui_unknown_provider)
+                else -> {
+                    val usable = provider.effectiveApiKey(key)
+                    if (usable.isBlank()) uiContext.getString(R.string.ui_no_api_key_for_this_provider)
+                    else when (val result = ModelCatalog.listModels(provider, usable)) {
+                        is ModelCatalog.Result.Models -> {
+                            container.providers.saveCatalog(providerId, result.models)
+                            null
+                        }
+                        is ModelCatalog.Result.Failed -> result.message
+                    }
+                }
+            }
+        },
+        onAddCustomModel = { providerId, model, reasoning ->
+            scope.launch { container.providers.addCustomModel(providerId, model, reasoning) }
+        },
+        onDeleteCustomModel = { providerId, model ->
+            scope.launch { container.providers.removeCustomModel(providerId, model) }
+        },
+        onEnableProvider = { id -> scope.launch { container.providers.setEnabled(id, true) } },
+        onManageProviders = { pickingModel = false; managing = true },
+    )
+
+    if (managing) ProviderManagerSheet(
+        providers = providers,
+        activeProviderId = pickerProviderId,
+        apiKeys = container.providers::apiKeys,
+        onRename = container.providers::rename,
+        onRemoveModel = container.providers::removeModel,
+        onDismiss = { managing = false },
+        onSetActive = { providerId ->
+            scope.launch {
+                container.settings.setAssistantModel(providerId, null)
+                managing = false
+                pickingModel = true
+            }
+        },
+        onDelete = { providerId -> scope.launch { container.providers.delete(providerId) } },
+        onEnabledChange = { id, enabled -> scope.launch { container.providers.setEnabled(id, enabled) } },
+        onMove = { id, direction, visible -> scope.launch { container.providers.move(id, direction, visible) } },
+        onSave = { existing, name, type, baseUrl, model, apiKey, headers ->
+            scope.launch {
+                val provider = if (existing == null) container.providers.add(name, type, baseUrl, model, apiKey, headers)
+                else existing.copy(name = name, type = type, baseUrl = baseUrl, model = model, headers = headers).also {
+                    container.providers.update(it, apiKey)
+                }
+                container.settings.setAssistantModel(provider.id, null)
+                managing = false
+                pickingModel = true
+            }
+        },
+    )
 }
 
 /**
@@ -912,6 +1003,7 @@ private fun PanelBody(
     settings: AppSettings,
     tts: TtsState,
     controller: AssistantController,
+    container: AppContainer,
     scroll: ScrollState,
     sentAt: Long?,
     onContentHeight: (Int) -> Unit,
@@ -977,7 +1069,7 @@ private fun PanelBody(
                 .padding(horizontal = 16.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ModelLine(state, controller::setThinking)
+            ModelLine(container, settings, state, controller::setThinking, controller::setBrowserAllowed)
 
             turns.forEach { (turnId, items) ->
                 key(turnId ?: "none") {

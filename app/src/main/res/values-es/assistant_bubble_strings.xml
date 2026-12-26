@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Control del navegador</string>
+    <string name="assistant_browser_control_desc">Permitir que el asistente abra páginas, haga clic y escriba en el navegador de la aplicación</string>
+    <string name="assistant_bubble_desc">Asistente. Pídele que haga cosas en la aplicación</string>
+</resources>

@@ -2282,7 +2282,7 @@ private fun ChatScreenContent(
                                                     com.androidharness.app.ui.chat.components.LocalHeadingAnchors provides headingAnchors,
                                                 ) {
                                                     AssistantText(replyText, showPreviewChip = false, chatImages = responseImages,
-                                                        speakerName = message.speakerName,
+                                                        speakerName = message.speakerName, isLeader = message.speakerId != null && state.conversation.group?.leader()?.id == message.speakerId,
                                                         onFollowUp = { action ->
                                                             attachedConceptJson = null
                                                             attachedResponseJson = ResponseAttachment(action.title, action.context).encode()
@@ -2393,7 +2393,7 @@ private fun ChatScreenContent(
                                                 }
                                                 AssistantText(
                                                     message.text,
-                                                    speakerName = message.speakerName,
+                                                    speakerName = message.speakerName, isLeader = message.speakerId != null && state.conversation.group?.leader()?.id == message.speakerId,
                                                     showPreviewChip = isTurnFinal && !isTurnRunning,
                                                     onFollowUp = { action ->
                                                         attachedConceptJson = null
@@ -2743,7 +2743,7 @@ private fun ChatScreenContent(
                                     Column(if (state.conversation.isChat) Modifier.keepLiveHeight(!state.streamingCommitted, shownText.length) else Modifier) {
                                     AssistantText(
                                         chatImages = responseImages,
-                                        speakerName = state.taskControl.speakerName,
+                                        speakerName = state.taskControl.speakerName, isLeader = state.taskControl.speakerName != null && state.taskControl.speakerName == state.conversation.group?.leader()?.name,
                                         text = if (state.conversation.isChat) com.androidharness.app.core.response.ChatRichResponse.normalize(shownText, !state.streamingCommitted) else shownText,
                                         streaming = !state.streamingCommitted,
                                         onOpenUrl = { url ->

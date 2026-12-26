@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Contrôle du navigateur</string>
+    <string name="assistant_browser_control_desc">Autoriser l\'assistant à ouvrir des pages, cliquer et taper dans le navigateur intégré</string>
+    <string name="assistant_bubble_desc">Assistant. Demandez-lui d\'agir dans l\'application</string>
+</resources>

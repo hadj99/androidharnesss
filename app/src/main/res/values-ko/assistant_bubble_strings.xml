@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">브라우저 제어</string>
+    <string name="assistant_browser_control_desc">어시스턴트가 인앱 브라우저에서 페이지를 열고 클릭하고 입력할 수 있도록 허용</string>
+    <string name="assistant_bubble_desc">어시스턴트. 앱에서 작업을 요청하세요</string>
+</resources>

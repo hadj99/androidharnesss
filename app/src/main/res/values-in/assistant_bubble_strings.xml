@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Kontrol browser</string>
+    <string name="assistant_browser_control_desc">Izinkan asisten membuka halaman, mengklik, dan mengetik di browser dalam aplikasi</string>
+    <string name="assistant_bubble_desc">Asisten. Minta ia melakukan sesuatu di aplikasi</string>
+</resources>

@@ -183,6 +183,8 @@ data class AppSettings(
     /** The assistant panel's own model; null follows the Chat model. */
     val assistantProviderId: String? = null,
     val assistantModel: String? = null,
+    /** Let the assistant panel drive the in-app browser (open/click/type). Off until the user allows it. */
+    val assistantBrowserAllowed: Boolean = false,
     /** Experimental hands-free voice planning. Device-local, never restored from a backup. */
     val liveMode: LiveModeSettings = LiveModeSettings(),
     /** Legacy Code resume toggle kept for old backups; codeStart is authoritative. */
@@ -468,6 +470,7 @@ class SettingsRepository(private val context: Context) {
         val ASSISTANT_SPEAK_REPLIES = booleanPreferencesKey("assistant_speak_replies")
         val ASSISTANT_PROVIDER = stringPreferencesKey("assistant_provider_id")
         val ASSISTANT_MODEL = stringPreferencesKey("assistant_model")
+        val ASSISTANT_BROWSER = booleanPreferencesKey("assistant_browser_allowed")
         val VOICE_AUTO_SEND_SHOW_IN_PLUS = booleanPreferencesKey("voice_auto_send_show_in_plus")
         val VOICE_AUTO_SEND_TIMEOUT_SECONDS = intPreferencesKey("voice_auto_send_timeout_seconds")
         val VOICE_AUTO_SEND_TIMEOUT_MS = intPreferencesKey("voice_auto_send_timeout_ms")
@@ -648,6 +651,7 @@ class SettingsRepository(private val context: Context) {
             assistantSpeakReplies = prefs[Keys.ASSISTANT_SPEAK_REPLIES] ?: true,
             assistantProviderId = prefs[Keys.ASSISTANT_PROVIDER],
             assistantModel = prefs[Keys.ASSISTANT_MODEL],
+            assistantBrowserAllowed = prefs[Keys.ASSISTANT_BROWSER] ?: false,
             voiceAutoSendShowInPlus = prefs[Keys.VOICE_AUTO_SEND_SHOW_IN_PLUS] ?: true,
             voiceAutoSendTimeoutMs = (prefs[Keys.VOICE_AUTO_SEND_TIMEOUT_MS] ?: prefs[Keys.VOICE_AUTO_SEND_TIMEOUT_SECONDS]?.let { it * 1000 } ?: 2000).coerceIn(1000, 5000),
             liveMode = liveModeFrom(prefs[Keys.LIVE_MODE]),
@@ -1200,6 +1204,10 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setAssistantVoiceFirst(enabled: Boolean) {
         context.settingsStore.edit { it[Keys.ASSISTANT_VOICE_FIRST] = enabled }
+    }
+
+    suspend fun setAssistantBrowserAllowed(enabled: Boolean) {
+        context.settingsStore.edit { it[Keys.ASSISTANT_BROWSER] = enabled }
     }
 
     suspend fun setAssistantThinking(level: ThinkingLevel) {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -49,6 +50,7 @@ import com.androidharness.app.agent.ThinkingLevel
 import com.androidharness.app.data.BotGroup
 import com.androidharness.app.data.BotMember
 import com.androidharness.app.llm.ProviderConfig
+import com.androidharness.app.ui.common.CrownIcon
 import com.androidharness.app.ui.common.ExpressiveSheetHeader
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -156,6 +158,10 @@ fun GroupSheet(
                             selected = isLeader,
                             onClick = { leaderId = member.id },
                         )
+                        if (isLeader) {
+                            CrownIcon(Modifier.size(20.dp), stringResource(R.string.group_leader))
+                            Spacer(Modifier.width(6.dp))
+                        }
                         Text(
                             if (isLeader) stringResource(R.string.group_leader) else stringResource(R.string.group_member_number, index + 1),
                             style = MaterialTheme.typography.titleSmall,

@@ -492,13 +492,15 @@ class RunManager(
         /** Group chats: the bot speaking this turn; its committed answers carry its name. */
         speakerId: String? = null,
         speakerName: String? = null,
+        /** Run-scoped tools on top of the registry (e.g. the assistant panel's doer tools). */
+        extraTools: List<com.androidharness.app.tools.Tool> = emptyList(),
     ): String = kotlinx.coroutines.withContext(Dispatchers.IO) { workspaceGuard.withLock {
         startRunLocked(sessionId, text, imageRefs, config, apiKey, permissionMode, mode,
             maxOutputTokens, maxContextTokens, thinking, maxIterations, workspaceOverride,
             notifyOnFinish, resume, queuedPromptId, replacementMessageId,
             onlyIfIdle = onlyIfIdle, automationRunId = automationRunId, allowModelFallback = allowModelFallback,
             searchDepthOverride = searchDepthOverride, changedFiles = changedFiles,
-            speakerId = speakerId, speakerName = speakerName)
+            speakerId = speakerId, speakerName = speakerName, extraTools = extraTools)
     } }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
@@ -530,6 +532,7 @@ class RunManager(
         changedFiles: ChangedFilesChoice? = null,
         speakerId: String? = null,
         speakerName: String? = null,
+        extraTools: List<com.androidharness.app.tools.Tool> = emptyList(),
     ): String {
         check(canRun()) { context.getString(com.androidharness.app.R.string.background_run_blocked) }
         val sid = sessionId ?: sessions.createSession(
@@ -775,7 +778,7 @@ class RunManager(
                     maxIterations = maxIterations,
                     // Connected MCP servers ride into this run; a failing
                     // server must never block the run itself.
-                    extraTools = if (conversation.isChat || runWorkspace is ChatWorkspaceFs) emptyList() else mcp?.activeTools(runWorkspace, loadedConfiguration, effectivePermission, "$sid:$turnId").orEmpty(),
+                    extraTools = (if (conversation.isChat || runWorkspace is ChatWorkspaceFs) emptyList() else mcp?.activeTools(runWorkspace, loadedConfiguration, effectivePermission, "$sid:$turnId").orEmpty()) + extraTools,
                     projectConfiguration = projectConfiguration,
                     pluginsApproved = projectToolsApproved,
                     resolveSubagentModel = modelResolver::resolve,

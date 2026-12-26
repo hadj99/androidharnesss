@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Browser control</string>
+    <string name="assistant_browser_control_desc">Let the assistant open pages, click and type in the in-app browser</string>
+    <string name="assistant_bubble_desc">Assistant. Ask it to do things in the app</string>
+</resources>

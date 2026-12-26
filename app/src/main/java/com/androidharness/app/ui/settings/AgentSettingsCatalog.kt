@@ -428,6 +428,12 @@ internal object AgentSettingsCatalog {
         AgentSetting("voice_auto_send_show_in_plus", R.string.settings_voice_auto_send_show_in_plus, SettingsPage.VOICE, SettingKind.Toggle,
             "Offer the Auto Send switch inside the + button menu of the composer for a quick toggle.", R.string.settings_anchor_auto_send, "voice auto send plus menu shortcut composer",
             read = { it.voiceAutoSendShowInPlus.toString() }, write = { r, v -> r.setVoiceAutoSendShowInPlus(bool(v)) }),
+        AgentSetting(key = "assistant_browser_allowed", title = R.string.assistant_browser_control, page = SettingsPage.ASSISTANT,
+            kind = SettingKind.Toggle,
+            about = "Let the assistant panel control the in-app browser (open pages, click, type, read the page) when the user allows it. Sensitive: changing it waits for the user's approval in every mode.",
+            keywords = "assistant browser control panel open pages click type website navigate",
+            sensitive = true,
+            read = { it.assistantBrowserAllowed.toString() }, write = { r, v -> r.setAssistantBrowserAllowed(bool(v)) }),
         // Live Mode
         AgentSetting("live_mode", R.string.live_settings_enable, SettingsPage.LIVE_MODE, SettingKind.Toggle,
             "Experimental hands-free voice conversation in Chat. Off by default.", R.string.live_settings_enable,

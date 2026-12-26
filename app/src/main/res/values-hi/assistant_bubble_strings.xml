@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">ब्राउज़र नियंत्रण</string>
+    <string name="assistant_browser_control_desc">सहायक को ऐप के ब्राउज़र में पेज खोलने, क्लिक करने और टाइप करने दें</string>
+    <string name="assistant_bubble_desc">सहायक। उससे ऐप में काम करने को कहें</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">ব্রাউজার নিয়ন্ত্রণ</string>
+    <string name="assistant_browser_control_desc">অ্যাপের ব্রাউজারে সহকারীকে পৃষ্ঠা খুলতে, ক্লিক করতে এবং টাইপ করতে দিন</string>
+    <string name="assistant_bubble_desc">সহকারী। অ্যাপে কাজ করতে তাকে বলুন</string>
+</resources>

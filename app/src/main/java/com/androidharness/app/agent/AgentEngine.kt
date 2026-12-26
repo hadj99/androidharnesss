@@ -492,8 +492,13 @@ class AgentEngine(
         // Resolve first; delivery status is reconciled with the actual request bytes below.
         val resolvedHistory = chatHistory.map { it.withImagesResolved() }
             .let { if (conversation.isChat) it else ImageWorkspaceNotes.annotate(it, modelSeesImages = imageCapable) }
-        val working = (if (conversation.isChat && imageCapable)
-            ChatImageContext.attach(resolvedHistory, resolve = imageStore::resolve, load = imageStore::remoteImage) else resolvedHistory).toMutableList()
+        // Repair interrupted tool exchanges (a turn that died mid-round, e.g.
+        // quota exhausted, then the user switches model/provider and carries
+        // on) in the request view, for every provider — not just OpenAI-compat.
+        val working = com.androidharness.app.llm.CompatHistory.normalize(
+            if (conversation.isChat && imageCapable)
+                ChatImageContext.attach(resolvedHistory, resolve = imageStore::resolve, load = imageStore::remoteImage) else resolvedHistory,
+        ).toMutableList()
         // If active model is known to be text-only, strip image data upfront
         if (!localChat && !imageCapable) {
             val sanitized = ContextHygiene.stripImages(working, textFor = imageTextFor(working))
@@ -1029,7 +1034,7 @@ class AgentEngine(
             )
         } else emptyList()
         return ocrTools(turnImages, messages).let { ocr -> (if (conversation.isChat) registry.withExtra(chatOnlyTools + com.androidharness.app.tools.chatAgentTools(conversation.agent) + researchTools + learnTools + groupTools + ocr +
-            if (imageCapable) listOf(com.androidharness.app.tools.ChatImageZoomTool(imageStore, messages).forInventory(turnImages::sources), com.androidharness.app.tools.ViewChatImageTool(imageStore, messages).forInventory(turnImages::sources)) else emptyList()) else registry.withExtra(chatOnlyTools.filter { it.name in recallToolNames } + extraTools + learnTools + groupTools + ocr + (if (projectConfig.references.isEmpty()) emptyList() else listOf(com.androidharness.app.config.ConfigReferenceReadTool(projectConfig))) +
+            if (imageCapable) listOf(com.androidharness.app.tools.ChatImageZoomTool(imageStore, messages).forInventory(turnImages::sources), com.androidharness.app.tools.ViewChatImageTool(imageStore, messages).forInventory(turnImages::sources)) else emptyList()) else registry.withExtra(chatOnlyTools.filter { it.name in recallToolNames } + learnTools + groupTools + ocr + (if (projectConfig.references.isEmpty()) emptyList() else listOf(com.androidharness.app.config.ConfigReferenceReadTool(projectConfig))) +
             (if (projectConfig.languageServers.isEmpty()) emptyList() else listOf(com.androidharness.app.tools.LanguageServerTool(projectConfig.languageServers) { linuxEnv.shellProcessBuilder(it) })) +
             if (subagentRuns == null) emptyList() else com.androidharness.app.tools.subagentControlTools(subagentRuns, sessionId)))
             .restrictedTo(conversation.allowedTools)
@@ -1037,7 +1042,10 @@ class AgentEngine(
             .let { if (memoryOn) it else it.without(memoryToolNames) }
             .let { if (conversation.personalizationEnabled) it else it.without(recallToolNames) }
             .let { if (conversation.isChat && !imageCapable) it.without(setOf("view_chat_image", "zoom_chat_image")) else it }
-            .let { if (conversation.isChat && remindersEnabled()) it else it.without(com.androidharness.app.tools.ReminderTools.names) } }
+            .let { if (conversation.isChat && remindersEnabled()) it else it.without(com.androidharness.app.tools.ReminderTools.names) }
+            // Run-scoped extras (MCP, the assistant panel's doer tools) ride
+            // last, so the Chat restrictions above cannot strip them.
+            .withExtra(extraTools) }
     }
 
     /**
@@ -1443,7 +1451,7 @@ class AgentEngine(
             val local = com.androidharness.app.local.LocalModelCatalog.isLocal(config.id)
             val imageInput = context.options.modelCatalogs[config.id]?.firstOrNull { it.id == config.model }?.imageInput
                 ?: com.androidharness.app.llm.visionCapable(config.model)
-            val working = initial.toMutableList()
+            val working = com.androidharness.app.llm.CompatHistory.normalize(initial).toMutableList()
             var round = 0
             var lastRound = false
             while (!lastRound) {
@@ -2527,7 +2535,7 @@ class AgentEngine(
             // subagent streams no deltas to the UI, so nothing can duplicate.
             val failure = StreamRetrier.run(
                 streamFor = {
-                    provider.streamChat(config, apiKey, liveSystem, history, subTools, requestOptions)
+                    provider.streamChat(config, apiKey, liveSystem, com.androidharness.app.llm.CompatHistory.normalize(history), subTools, requestOptions)
                 },
                 onAttemptStart = {
                     text.clear()
