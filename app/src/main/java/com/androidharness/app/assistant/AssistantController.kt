@@ -97,6 +97,13 @@ internal data class AssistantUiState(
  * thread. Only the thinking level is the assistant's own.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+private const val ASSISTANT_INSTRUCTIONS = "You are the user's in-app assistant. They give short commands about this app and their projects: " +
+    "turn options on or off, switch things, open pages, build the app. Act first with your tools " +
+    "(app_settings_find then app_settings_change for settings; build_release_apk to finish a build; " +
+    "the browser tools when available), then confirm in one short line what you did. Never claim you " +
+    "changed settings or built something unless a tool succeeded. If the browser tools are missing, say " +
+    "browser control is off and that they can allow it with the Browser control switch in this panel."
+
 internal class AssistantController(private val context: Context, private val c: AppContainer) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutable = MutableStateFlow(AssistantUiState())
@@ -292,6 +299,44 @@ internal class AssistantController(private val context: Context, private val c: 
 
     fun setThinking(level: ThinkingLevel) { scope.launch { c.settings.setAssistantThinking(level) } }
 
+    fun setBrowserAllowed(allowed: Boolean) { scope.launch { c.settings.setAssistantBrowserAllowed(allowed) } }
+
+    /**
+     * The panel assistant is the user's hands in the app: it changes settings,
+     * builds releases and — only when the user allows it — drives the in-app
+     * browser. Built per run so the browser gate follows the setting live.
+     */
+    private fun doerTools(prefs: com.androidharness.app.data.AppSettings): List<com.androidharness.app.tools.Tool> {
+        val read: suspend () -> com.androidharness.app.data.AppSettings = { c.settings.settings.first() }
+        val skillNames: suspend () -> List<String> = {
+            withContext(Dispatchers.IO) { c.skills.list().map { it.name } }
+        }
+        val tools = mutableListOf<com.androidharness.app.tools.Tool>(
+            com.androidharness.app.tools.AppSettingsFindTool(skillNames, read),
+            com.androidharness.app.tools.AppSettingsChangeTool(c.settings, skillNames, read),
+            com.androidharness.app.tools.BuildReleaseApkTool { command -> c.linuxEnv.shellProcessBuilder(command) },
+        )
+        if (prefs.assistantBrowserAllowed) {
+            val browser = c.browser
+            tools += listOf(
+                com.androidharness.app.tools.BrowserNavigateTool(browser),
+                com.androidharness.app.tools.BrowserClickTool(browser),
+                com.androidharness.app.tools.BrowserTypeTool(browser),
+                com.androidharness.app.tools.BrowserScrollTool(browser),
+                com.androidharness.app.tools.BrowserEvalTool(browser),
+                com.androidharness.app.tools.BrowserGetDomTool(browser),
+                com.androidharness.app.tools.BrowserGetLogsTool(browser),
+                com.androidharness.app.tools.BrowserScreenshotTool(browser),
+                com.androidharness.app.tools.BrowserWaitForTool(browser),
+                com.androidharness.app.tools.BrowserBackTool(browser),
+                com.androidharness.app.tools.BrowserForwardTool(browser),
+                com.androidharness.app.tools.BrowserRefreshTool(browser),
+                com.androidharness.app.tools.BrowserGetUrlTool(browser),
+            )
+        }
+        return tools
+    }
+
     /** Reads one answer aloud, or stops it when it is already speaking. */
     fun speak(messageId: String, text: String) = c.tts.toggle(messageId, text)
 
@@ -435,6 +480,18 @@ internal class AssistantController(private val context: Context, private val c: 
             }
         } else text
 
+        // Standing doer instructions for the assistant thread, applied once.
+        withContext(Dispatchers.IO) {
+            val saved = c.sessions.session(sid)?.conversationJson
+                ?.let { com.androidharness.app.data.ConversationConfig.decode(it) }
+            if (saved != null && saved.instructions != ASSISTANT_INSTRUCTIONS) {
+                c.sessions.saveConversation(
+                    sid,
+                    saved.copy(instructions = ASSISTANT_INSTRUCTIONS, useGlobalInstructions = false),
+                )
+            }
+        }
+
         val prefs = models.settings
         val local = if (LocalModelCatalog.isLocal(provider.id)) withContext(Dispatchers.IO) {
             c.localModels.limits(provider.id.removePrefix(LocalModelCatalog.PROVIDER_PREFIX))
@@ -449,6 +506,7 @@ internal class AssistantController(private val context: Context, private val c: 
             replacementMessageId = replacement?.id,
             allowModelFallback = sameModel,
             searchDepthOverride = depth,
+            extraTools = doerTools(prefs),
         )
     }
 

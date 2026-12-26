@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Browsersteuerung</string>
+    <string name="assistant_browser_control_desc">Erlauben, dass der Assistent Seiten öffnet, klickt und im In-App-Browser tippt</string>
+    <string name="assistant_bubble_desc">Assistent. Bitten Sie ihn, Dinge in der App zu erledigen</string>
+</resources>

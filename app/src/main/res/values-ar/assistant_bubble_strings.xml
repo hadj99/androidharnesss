@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">التحكم في المتصفح</string>
+    <string name="assistant_browser_control_desc">اسمح للمساعد بفتح الصفحات والنقر والكتابة في متصفح التطبيق</string>
+    <string name="assistant_bubble_desc">المساعد. اطلب منه تنفيذ المهام في التطبيق</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">การควบคุมเบราว์เซอร์</string>
+    <string name="assistant_browser_control_desc">อนุญาตให้ผู้ช่วยเปิดหน้า คลิก และพิมพ์ในเบราว์เซอร์ของแอป</string>
+    <string name="assistant_bubble_desc">ผู้ช่วย ขอให้มันทำสิ่งต่างๆ ในแอป</string>
+</resources>

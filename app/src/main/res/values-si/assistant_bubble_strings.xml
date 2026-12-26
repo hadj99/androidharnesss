@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">බ්‍රවුසර පාලනය</string>
+    <string name="assistant_browser_control_desc">යෙදුමේ බ්‍රවුසරයේ පිටු විවෘත කිරීමට, ක්ලික් කිරීමට සහ ටයිප් කිරීමට සහායකයාට ඉඩ දෙන්න</string>
+    <string name="assistant_bubble_desc">සහායකයා. යෙදුමේ දේවල් කරන්න ලෙස එයින් ඉල්ලන්න</string>
+</resources>

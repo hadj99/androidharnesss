@@ -183,6 +183,10 @@ class MainActivity : AppCompatActivity() {
                     }
                     AppNav(container)
                     com.androidharness.app.ui.common.StorageAccessPrompt()
+                    // The floating assistant bubble, over the unlocked app only.
+                    if (currentSettings.onboardingDone) {
+                        com.androidharness.app.assistant.AssistantBubble(container)
+                    }
                 }
 
                 // The one global update dialog, above everything else.

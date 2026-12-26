@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Kontrol ng browser</string>
+    <string name="assistant_browser_control_desc">Payagan ang assistant na magbukas ng mga pahina, mag-click, at mag-type sa in-app na browser</string>
+    <string name="assistant_bubble_desc">Assistant. Hilingin dito na gumawa ng mga bagay sa app</string>
+</resources>

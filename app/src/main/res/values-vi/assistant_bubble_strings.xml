@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Điều khiển trình duyệt</string>
+    <string name="assistant_browser_control_desc">Cho phép trợ lý mở trang, nhấp và nhập trong trình duyệt của ứng dụng</string>
+    <string name="assistant_bubble_desc">Trợ lý. Hãy yêu cầu nó thực hiện các việc trong ứng dụng</string>
+</resources>

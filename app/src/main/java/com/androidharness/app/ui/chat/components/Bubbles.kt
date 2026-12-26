@@ -59,6 +59,7 @@ import com.androidharness.app.core.WebPreviewTarget
 import com.androidharness.app.core.WebResourceExtractor
 import com.androidharness.app.core.WebTargetType
 import com.androidharness.app.ui.chat.MarkdownText
+import com.androidharness.app.ui.common.CrownIcon
 import com.androidharness.app.ui.common.DotLoading
 import com.androidharness.app.ui.theme.HarnessMono
 import com.androidharness.app.ui.theme.LocalStatusColors
@@ -194,6 +195,8 @@ internal fun AssistantText(
     chatImages: Map<String, com.androidharness.app.core.ImageRef>? = null,
     /** Group chats: who is speaking, shown as a small name label above the reply. */
     speakerName: String? = null,
+    /** Group chats: the leader wears a crown so they stand out from the other bots. */
+    isLeader: Boolean = false,
 ) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
     val primaryTarget = remember(text, streaming) {
@@ -213,12 +216,20 @@ internal fun AssistantText(
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
-                Text(
-                    speakerName,
+                Row(
                     Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (isLeader) {
+                        CrownIcon(Modifier.size(15.dp), uiContext.getString(R.string.group_leader))
+                        Spacer(Modifier.width(5.dp))
+                    }
+                    Text(
+                        speakerName,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    )
+                }
             }
             Spacer(Modifier.size(6.dp))
         }

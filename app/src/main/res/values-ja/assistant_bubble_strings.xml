@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">ブラウザの操作</string>
+    <string name="assistant_browser_control_desc">アシスタントがアプリ内ブラウザでページを開き、クリックし、入力できるようにする</string>
+    <string name="assistant_bubble_desc">アシスタント。アプリでの作業を依頼できます</string>
+</resources>

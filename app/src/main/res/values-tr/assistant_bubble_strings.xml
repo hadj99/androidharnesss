@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Tarayıcı denetimi</string>
+    <string name="assistant_browser_control_desc">Asistanın uygulama içi tarayıcıda sayfa açmasına, tıklamasına ve yazmasına izin ver</string>
+    <string name="assistant_bubble_desc">Asistan. Uygulamada işler yapmasını isteyin</string>
+</resources>

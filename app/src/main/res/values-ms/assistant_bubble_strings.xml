@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Kawalan pelayar</string>
+    <string name="assistant_browser_control_desc">Benarkan pembantu membuka halaman, mengklik dan menaip dalam pelayar dalam aplikasi</string>
+    <string name="assistant_bubble_desc">Pembantu. Minta ia melakukan sesuatu dalam aplikasi</string>
+</resources>

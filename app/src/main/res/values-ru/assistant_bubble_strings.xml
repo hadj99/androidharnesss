@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_browser_control">Управление браузером</string>
+    <string name="assistant_browser_control_desc">Разрешить ассистенту открывать страницы, нажимать и вводить текст в браузере приложения</string>
+    <string name="assistant_bubble_desc">Ассистент. Попросите его выполнить действия в приложении</string>
+</resources>
