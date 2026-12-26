@@ -92,6 +92,7 @@ import com.androidharness.app.ui.settings.SettingsScreen
 import com.androidharness.app.ui.settings.SkillsScreen
 import com.androidharness.app.ui.setup.SetupScreen
 import com.androidharness.app.ui.terminal.TerminalScreen
+import com.androidharness.app.ui.browser.BrowserPageScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
@@ -718,6 +719,7 @@ fun AppNav(container: AppContainer) {
                         openChat(null, kind = vm.state.value.conversation.kind)
                     },
                     onOpenTerminal = { nav.navigate("terminal?session=${encode(vm.state.value.sessionId.orEmpty())}") },
+                    onOpenBrowserPage = { nav.navigate("browser?session=${encode(vm.state.value.sessionId.orEmpty())}") },
                     onOpenFiles = { nav.navigate("files?session=${encode(vm.state.value.sessionId.orEmpty())}") },
                     onOpenSubagent = { callId ->
                         vm.state.value.sessionId?.let { sid ->
@@ -769,6 +771,7 @@ fun AppNav(container: AppContainer) {
                         openChat(null, kind = vm.state.value.conversation.kind)
                     },
                     onOpenTerminal = { nav.navigate("terminal?session=${encode(vm.state.value.sessionId.orEmpty())}") },
+                    onOpenBrowserPage = { nav.navigate("browser?session=${encode(vm.state.value.sessionId.orEmpty())}") },
                     onOpenFiles = { nav.navigate("files?session=${encode(vm.state.value.sessionId.orEmpty())}") },
                     onOpenSubagent = { callId ->
                         vm.state.value.sessionId?.let { sid ->
@@ -802,6 +805,20 @@ fun AppNav(container: AppContainer) {
                 navArgument("session") { defaultValue = "" }, navArgument("project") { defaultValue = "" })) { entry ->
                 TerminalScreen(container = container, sessionId = entry.arguments?.getString("session")?.takeIf { it.isNotBlank() },
                     projectId = entry.arguments?.getString("project")?.takeIf { it.isNotBlank() }, onBack = androidx.lifecycle.compose.dropUnlessResumed { nav.popBackStack() })
+            }
+            composable("browser?session={session}", arguments = listOf(
+                navArgument("session") { defaultValue = "" })) { entry ->
+                // Share the originating chat's ViewModel (the previous back
+                // stack entry) so the page shows that chat's live messages,
+                // activity and learning session, not a fresh copy.
+                val previous = nav.previousBackStackEntry
+                val chatVm: ChatViewModel = if (previous != null) {
+                    viewModel(viewModelStoreOwner = previous,
+                        factory = ChatViewModel.factory(container, entry.arguments?.getString("session")?.takeIf { it.isNotBlank() }))
+                } else {
+                    viewModel(factory = ChatViewModel.factory(container, entry.arguments?.getString("session")?.takeIf { it.isNotBlank() }))
+                }
+                BrowserPageScreen(container = container, viewModel = chatVm, onBack = androidx.lifecycle.compose.dropUnlessResumed { nav.popBackStack() })
             }
             composable("files?session={session}&project={project}", arguments = listOf(
                 navArgument("session") { defaultValue = "" }, navArgument("project") { defaultValue = "" })) { entry ->

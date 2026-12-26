@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Enter a web address"</string>
+    <string name="browser_page_agent_activity">"What the agent is doing"</string>
+    <string name="browser_page_no_activity">"Nothing yet. When the agent browses, its steps appear here."</string>
+    <string name="learn_panel_title">"Learning %1$s"</string>
+    <string name="learn_panel_sources">"Sources it will use"</string>
+    <string name="learn_panel_saved">"%1$d of %2$d sources saved"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s elapsed · about %2$s left"</string>
+    <string name="learn_panel_eta_estimating">"%1$s elapsed · estimating time left…"</string>
+    <string name="learn_panel_all_saved">"All %1$d sources saved — wrapping up"</string>
+    <string name="learn_panel_no_sources">"Sources will appear here as soon as the teacher's plan lands."</string>
+    <string name="learn_panel_saved_badge">"Saved"</string>
+    <string name="terminal_agent_activity">"Agent activity"</string>
+    <string name="terminal_agent_empty">"No agent terminal commands yet. When the agent runs shell commands, they appear here."</string>
+    <string name="terminal_agent_exit">"exit %1$d"</string>
+    <string name="terminal_agent_blocked">"Blocked by policy"</string>
+    <string name="terminal_agent_background">"background"</string>
+</resources>

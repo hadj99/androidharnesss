@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"กรอกที่อยู่เว็บ"</string>
+    <string name="browser_page_agent_activity">"เอเจนต์กำลังทำอะไร"</string>
+    <string name="browser_page_no_activity">"ยังไม่มีอะไร เมื่อเอเจนต์ท่องเว็บ ขั้นตอนจะปรากฏที่นี่"</string>
+    <string name="learn_panel_title">"กำลังเรียนรู้: %1$s"</string>
+    <string name="learn_panel_sources">"แหล่งที่จะใช้"</string>
+    <string name="learn_panel_saved">"บันทึกแล้ว %1$d จาก %2$d แหล่ง"</string>
+    <string name="learn_panel_elapsed_eta">"ผ่านไป %1$s · เหลือประมาณ %2$s"</string>
+    <string name="learn_panel_eta_estimating">"ผ่านไป %1$s · กำลังประเมินเวลาที่เหลือ…"</string>
+    <string name="learn_panel_all_saved">"บันทึกครบ %1$d แหล่งแล้ว — กำลังสรุป"</string>
+    <string name="learn_panel_no_sources">"แหล่งจะปรากฏที่นี่ทันทีที่แผนของครูมาถึง"</string>
+    <string name="learn_panel_saved_badge">"บันทึกแล้ว"</string>
+    <string name="terminal_agent_activity">"กิจกรรมของเอเจนต์"</string>
+    <string name="terminal_agent_empty">"ยังไม่มีคำสั่งเทอร์มินัลของเอเจนต์ เมื่อเอเจนต์รันคำสั่ง shell จะปรากฏที่นี่"</string>
+    <string name="terminal_agent_exit">"รหัสออก %1$d"</string>
+    <string name="terminal_agent_blocked">"ถูกบล็อกโดยนโยบาย"</string>
+    <string name="terminal_agent_background">"พื้นหลัง"</string>
+</resources>

@@ -52,6 +52,7 @@ fun ChatWorkspaceScreen(
     searchMessageId: String? = null,
     onSelectSection: (com.androidharness.app.data.ConversationKind) -> Unit = {},
     onNavigateToMessage: (String, String?) -> Unit = { sid, _ -> onNavigateToSession(sid) },
+    onOpenBrowserPage: () -> Unit = {},
 ) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
     val container = viewModel.container
@@ -85,7 +86,7 @@ fun ChatWorkspaceScreen(
 
     if (chatState.conversation.isChat) {
         ChatScreen(viewModel, onOpenDrawer, onOpenFile, onNewChat, onOpenTerminal, onOpenFiles,
-            onOpenSubagent, onOpenSettings, onNavigateToSession, searchMessageId, onSelectSection, onNavigateToMessage)
+            onOpenSubagent, onOpenSettings, onNavigateToSession, searchMessageId, onSelectSection, onNavigateToMessage, onOpenBrowserPage)
         return
     }
 
@@ -141,6 +142,7 @@ fun ChatWorkspaceScreen(
                             event.isCtrlPressed && !event.isAltPressed && event.key == Key.L -> ::focusInput
                             event.isCtrlPressed && event.isAltPressed && event.key == Key.F -> { { showTool("Files") } }
                             event.isCtrlPressed && event.isAltPressed && event.key == Key.T -> { { showTool("Terminal") } }
+                            event.isCtrlPressed && event.isAltPressed && event.key == Key.B -> { { showTool("Browser") } }
                             event.isCtrlPressed && event.isAltPressed && event.key == Key.G -> ::openGitHub
                             event.key == Key.Escape && visible && githubProject == null -> { { guard.navigate(::closePanel) } }
                             else -> null
@@ -173,6 +175,7 @@ fun ChatWorkspaceScreen(
                 WorkspaceToolButton(uiContext.getString(R.string.ui_changes), Icons.Outlined.Difference, visible && tool == "Changes", toolLabels,
                     enabled = chatState.sessionId != null) { showTool("Changes") }
                 WorkspaceToolButton(uiContext.getString(R.string.ui_terminal), Icons.Outlined.Terminal, visible && tool == "Terminal", toolLabels) { showTool("Terminal") }
+                WorkspaceToolButton(uiContext.getString(R.string.ui_browser), Icons.Outlined.Language, visible && tool == "Browser", toolLabels) { showTool("Browser") }
                 WorkspaceAccessMode(chatState.permissionMode, viewModel::setPermissionMode, showLabel = toolLabels)
             }
         }
@@ -192,6 +195,7 @@ fun ChatWorkspaceScreen(
                                 } else onOpenFile(path, initialLine)
                             }, onNewChat = { guard.navigate(onNewChat) },
                             onOpenTerminal = { if (embedded) showTool("Terminal") else onOpenTerminal() },
+                            onOpenBrowserPage = { if (embedded) showTool("Browser") else onOpenBrowserPage() },
                             onOpenFiles = { if (embedded) showTool("Files") else onOpenFiles() },
                             onOpenSubagent = { guard.navigate { onOpenSubagent(it) } },
                             onOpenSettings = { guard.navigate(onOpenSettings) },
@@ -219,6 +223,7 @@ fun ChatWorkspaceScreen(
                                 })
                             else savedTools.SaveableStateProvider(tool) {
                                 when (tool) {
+                                    "Browser" -> com.androidharness.app.ui.browser.BrowserPageScreen(container, viewModel, onBack = ::closePanel)
                                     "Terminal" -> TerminalScreen(container, onBack = ::closePanel, sessionId = chatState.sessionId)
                                     "Changes" -> chatState.sessionId?.let { sid -> ChangesScreen(container, sid,
                                         onBack = ::closePanel, onAskAgent = { container.pendingAgentPrompt.value = it; closePanel() }) }

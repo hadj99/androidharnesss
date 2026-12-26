@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Masukkan alamat web"</string>
+    <string name="browser_page_agent_activity">"Apa yang dilakukan ejen"</string>
+    <string name="browser_page_no_activity">"Belum ada apa-apa. Apabila ejen melayari, langkahnya akan muncul di sini."</string>
+    <string name="learn_panel_title">"Belajar: %1$s"</string>
+    <string name="learn_panel_sources">"Sumber yang akan digunakan"</string>
+    <string name="learn_panel_saved">"%1$d daripada %2$d sumber disimpan"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s berlalu · berbaki kira-kira %2$s"</string>
+    <string name="learn_panel_eta_estimating">"%1$s berlalu · menganggarkan masa berbaki…"</string>
+    <string name="learn_panel_all_saved">"Kesemua %1$d sumber disimpan — menamatkan"</string>
+    <string name="learn_panel_no_sources">"Sumber akan muncul di sini sebaik sahaja pelan guru tiba."</string>
+    <string name="learn_panel_saved_badge">"Disimpan"</string>
+    <string name="terminal_agent_activity">"Aktiviti ejen"</string>
+    <string name="terminal_agent_empty">"Belum ada arahan terminal ejen. Apabila ejen menjalankan arahan shell, ia akan muncul di sini."</string>
+    <string name="terminal_agent_exit">"kod keluar %1$d"</string>
+    <string name="terminal_agent_blocked">"Disekat oleh dasar"</string>
+    <string name="terminal_agent_background">"latar belakang"</string>
+</resources>

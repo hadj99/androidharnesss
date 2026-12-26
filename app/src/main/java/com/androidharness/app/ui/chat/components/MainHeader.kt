@@ -109,6 +109,7 @@ internal fun MainHeader(
     onOpenDrawer: () -> Unit,
     onPickModel: () -> Unit,
     onOpenTerminal: () -> Unit,
+    onOpenBrowserPage: () -> Unit = {},
     onSetThinking: (ThinkingLevel) -> Unit,
     onSetPermission: (PermissionMode) -> Unit,
     onSetMode: (AgentMode) -> Unit,
@@ -158,7 +159,7 @@ internal fun MainHeader(
             workspaceName = workspaceName, onOpenDrawer = onOpenDrawer,
             searchDepth = searchDepth, onSetSearchDepth = onSetSearchDepth, onFind = onFind,
             onOpenChatSettings = onOpenChatSettings, onOpenSources = onOpenSources,
-            chatPinned = chatPinned, chatArchived = chatArchived, onToggleChatPin = onToggleChatPin, onToggleChatArchive = onToggleChatArchive, onOpenLearn = onOpenLearn, onToggleUnrestricted = onToggleUnrestricted, onOpenGroup = onOpenGroup)
+            chatPinned = chatPinned, chatArchived = chatArchived, onToggleChatPin = onToggleChatPin, onToggleChatArchive = onToggleChatArchive, onOpenLearn = onOpenLearn, onToggleUnrestricted = onToggleUnrestricted, onOpenGroup = onOpenGroup, onOpenBrowserPage = onOpenBrowserPage)
         }
         return
     }
@@ -297,6 +298,11 @@ internal fun MainHeader(
                                 text = { Text(uiContext.getString(R.string.group_command_title)) },
                                 leadingIcon = { Icon(Icons.Outlined.Groups, contentDescription = null) },
                                 onClick = { menu = false; onOpenGroup() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text(uiContext.getString(R.string.ui_browser)) },
+                                leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null) },
+                                onClick = { menu = false; onOpenBrowserPage() },
                             )
                             if (!conversation.isChat) DropdownMenuItem(
                                 text = { Text(uiContext.getString(R.string.ui_permission, (localizedOption(permissionMode.label)).toString())) },
@@ -438,6 +444,7 @@ private fun DesktopConversationHeader(
     chatArchived: Boolean = false,
     onToggleChatPin: (() -> Unit)? = null,
     onToggleChatArchive: (() -> Unit)? = null,
+    onOpenBrowserPage: () -> Unit = {},
 ) {
     val uiContext = androidx.compose.ui.platform.LocalContext.current
     val scheme = MaterialTheme.colorScheme
@@ -505,6 +512,11 @@ private fun DesktopConversationHeader(
                         text = { Text(uiContext.getString(R.string.group_command_title)) },
                         leadingIcon = { Icon(Icons.Outlined.Groups, contentDescription = null) },
                         onClick = { menu = false; onOpenGroup() },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(uiContext.getString(R.string.ui_browser)) },
+                        leadingIcon = { Icon(Icons.Outlined.Language, contentDescription = null) },
+                        onClick = { menu = false; onOpenBrowserPage() },
                     )
                     if (chatOnly) DropdownMenuItem(
                         text = { Text(uiContext.getString(R.string.chat_settings_title)) },

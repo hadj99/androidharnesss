@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Nhập địa chỉ web"</string>
+    <string name="browser_page_agent_activity">"Tác nhân đang làm gì"</string>
+    <string name="browser_page_no_activity">"Chưa có gì. Khi tác nhân duyệt web, các bước của nó sẽ hiện ở đây."</string>
+    <string name="learn_panel_title">"Đang học: %1$s"</string>
+    <string name="learn_panel_sources">"Các nguồn sẽ dùng"</string>
+    <string name="learn_panel_saved">"Đã lưu %1$d trong %2$d nguồn"</string>
+    <string name="learn_panel_elapsed_eta">"Đã trôi qua %1$s · còn khoảng %2$s"</string>
+    <string name="learn_panel_eta_estimating">"Đã trôi qua %1$s · đang ước tính thời gian còn lại…"</string>
+    <string name="learn_panel_all_saved">"Đã lưu tất cả %1$d nguồn — đang hoàn tất"</string>
+    <string name="learn_panel_no_sources">"Các nguồn sẽ xuất hiện ở đây ngay khi kế hoạch của giáo viên đến."</string>
+    <string name="learn_panel_saved_badge">"Đã lưu"</string>
+    <string name="terminal_agent_activity">"Hoạt động của tác nhân"</string>
+    <string name="terminal_agent_empty">"Chưa có lệnh terminal nào của tác nhân. Khi nó chạy lệnh shell, chúng sẽ hiện ở đây."</string>
+    <string name="terminal_agent_exit">"mã thoát %1$d"</string>
+    <string name="terminal_agent_blocked">"Bị chính sách chặn"</string>
+    <string name="terminal_agent_background">"nền"</string>
+</resources>

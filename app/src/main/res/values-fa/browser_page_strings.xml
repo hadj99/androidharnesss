@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"نشانی وب را وارد کنید"</string>
+    <string name="browser_page_agent_activity">"عامل چه‌کار می‌کند"</string>
+    <string name="browser_page_no_activity">"هنوز چیزی نیست. وقتی عامل مرور کند، گام‌هایش اینجا نمایش داده می‌شود."</string>
+    <string name="learn_panel_title">"در حال یادگیری: %1$s"</string>
+    <string name="learn_panel_sources">"منابعی که استفاده خواهد کرد"</string>
+    <string name="learn_panel_saved">"%1$d از %2$d منبع ذخیره شد"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s سپری شد · حدود %2$s باقی مانده"</string>
+    <string name="learn_panel_eta_estimating">"%1$s سپری شد · در حال برآورد زمان باقی‌مانده…"</string>
+    <string name="learn_panel_all_saved">"همهٔ %1$d منبع ذخیره شد — در حال اتمام"</string>
+    <string name="learn_panel_no_sources">"منابع به‌محض رسیدن برنامهٔ معلم اینجا نمایش داده می‌شوند."</string>
+    <string name="learn_panel_saved_badge">"ذخیره شد"</string>
+    <string name="terminal_agent_activity">"فعالیت عامل"</string>
+    <string name="terminal_agent_empty">"هنوز دستور ترمینالی عامل وجود ندارد. وقتی دستورات shell اجرا شود اینجا نمایش داده می‌شوند."</string>
+    <string name="terminal_agent_exit">"کد خروج %1$d"</string>
+    <string name="terminal_agent_blocked">"توسط خط‌مشی مسدود شد"</string>
+    <string name="terminal_agent_background">"پس‌زمینه"</string>
+</resources>

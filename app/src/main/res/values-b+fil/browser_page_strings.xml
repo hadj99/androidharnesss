@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Maglagay ng web address"</string>
+    <string name="browser_page_agent_activity">"Ano ang ginagawa ng agent"</string>
+    <string name="browser_page_no_activity">"Wala pa. Kapag nag-browse ang agent, lalabas dito ang mga hakbang nito."</string>
+    <string name="learn_panel_title">"Natututo: %1$s"</string>
+    <string name="learn_panel_sources">"Mga source na gagamitin"</string>
+    <string name="learn_panel_saved">"Nai-save ang %1$d sa %2$d source"</string>
+    <string name="learn_panel_elapsed_eta">"Lumipas ang %1$s · mga %2$s pa ang natitira"</string>
+    <string name="learn_panel_eta_estimating">"Lumipas ang %1$s · tinatantiya ang natitirang oras…"</string>
+    <string name="learn_panel_all_saved">"Nai-save na ang lahat ng %1$d source — tinatapos"</string>
+    <string name="learn_panel_no_sources">"Lalabas dito ang mga source pagdating ng plano ng guro."</string>
+    <string name="learn_panel_saved_badge">"Na-save"</string>
+    <string name="terminal_agent_activity">"Aktibidad ng agent"</string>
+    <string name="terminal_agent_empty">"Wala pang terminal command ang agent. Kapag nagpatakbo ito ng shell command, lalabas dito."</string>
+    <string name="terminal_agent_exit">"exit code %1$d"</string>
+    <string name="terminal_agent_blocked">"Hinarang ng policy"</string>
+    <string name="terminal_agent_background">"background"</string>
+</resources>

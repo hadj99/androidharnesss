@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"வலை முகவரியை உள்ளிடவும்"</string>
+    <string name="browser_page_agent_activity">"முகவர் என்ன செய்கிறார்"</string>
+    <string name="browser_page_no_activity">"இன்னும் எதுவும் இல்லை. முகவர் உலாவும்போது அவரது படிகள் இங்கே தோன்றும்."</string>
+    <string name="learn_panel_title">"கற்றுக்கொள்கிறார்: %1$s"</string>
+    <string name="learn_panel_sources">"பயன்படுத்தப்படும் மூலங்கள்"</string>
+    <string name="learn_panel_saved">"%2$d இல் %1$d மூலங்கள் சேமிக்கப்பட்டன"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s கடந்தது · சுமார் %2$s மீதம்"</string>
+    <string name="learn_panel_eta_estimating">"%1$s கடந்தது · மீதமுள்ள நேரம் மதிப்பிடப்படுகிறது…"</string>
+    <string name="learn_panel_all_saved">"%1$d மூலங்கள் அனைத்தும் சேமிக்கப்பட்டன — நிறைவு செய்கிறார்"</string>
+    <string name="learn_panel_no_sources">"ஆசிரியரின் திட்டம் வந்ததும் மூலங்கள் இங்கே தோன்றும்."</string>
+    <string name="learn_panel_saved_badge">"சேமிக்கப்பட்டது"</string>
+    <string name="terminal_agent_activity">"முகவர் செயல்பாடு"</string>
+    <string name="terminal_agent_empty">"முகவரின் டெர்மினல் கட்டளைகள் இன்னும் இல்லை. அவர் shell கட்டளைகளை இயக்கும்போது அவை இங்கே தோன்றும்."</string>
+    <string name="terminal_agent_exit">"வெளியேறும் குறியீடு %1$d"</string>
+    <string name="terminal_agent_blocked">"கொள்கையால் தடுக்கப்பட்டது"</string>
+    <string name="terminal_agent_background">"பின்னணி"</string>
+</resources>

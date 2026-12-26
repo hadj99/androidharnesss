@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"أدخل عنوان ويب"</string>
+    <string name="browser_page_agent_activity">"ما الذي يفعله الوكيل"</string>
+    <string name="browser_page_no_activity">"لا شيء بعد. عندما يتصفح الوكيل، ستظهر خطواته هنا."</string>
+    <string name="learn_panel_title">"يتعلم: %1$s"</string>
+    <string name="learn_panel_sources">"المصادر التي سيستخدمها"</string>
+    <string name="learn_panel_saved">"تم حفظ %1$d من %2$d مصادر"</string>
+    <string name="learn_panel_elapsed_eta">"انقضى %1$s · تبقى حوالي %2$s"</string>
+    <string name="learn_panel_eta_estimating">"انقضى %1$s · جارٍ تقدير الوقت المتبقي…"</string>
+    <string name="learn_panel_all_saved">"تم حفظ جميع المصادر (%1$d) — جارٍ الإنهاء"</string>
+    <string name="learn_panel_no_sources">"ستظهر المصادر هنا بمجرد وصول خطة المعلم."</string>
+    <string name="learn_panel_saved_badge">"تم الحفظ"</string>
+    <string name="terminal_agent_activity">"نشاط الوكيل"</string>
+    <string name="terminal_agent_empty">"لا توجد أوامر طرفية للوكيل بعد. عند تشغيل أوامر shell ستظهر هنا."</string>
+    <string name="terminal_agent_exit">"رمز الخروج %1$d"</string>
+    <string name="terminal_agent_blocked">"محظور بواسطة السياسة"</string>
+    <string name="terminal_agent_background">"الخلفية"</string>
+</resources>

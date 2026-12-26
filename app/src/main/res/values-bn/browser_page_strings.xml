@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"ওয়েব ঠিকানা লিখুন"</string>
+    <string name="browser_page_agent_activity">"এজেন্ট কী করছে"</string>
+    <string name="browser_page_no_activity">"এখনো কিছু নেই। এজেন্ট ব্রাউজ করলে তার ধাপগুলো এখানে দেখা যাবে।"</string>
+    <string name="learn_panel_title">"শিখছেন: %1$s"</string>
+    <string name="learn_panel_sources">"যে উৎসগুলো ব্যবহার হবে"</string>
+    <string name="learn_panel_saved">"%2$dটির মধ্যে %1$dটি উৎস সংরক্ষিত"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s অতিক্রান্ত · প্রায় %2$s বাকি"</string>
+    <string name="learn_panel_eta_estimating">"%1$s অতিক্রান্ত · অবশিষ্ট সময় অনুমান করা হচ্ছে…"</string>
+    <string name="learn_panel_all_saved">"সব %1$dটি উৎস সংরক্ষিত — শেষ করা হচ্ছে"</string>
+    <string name="learn_panel_no_sources">"শিক্ষকের পরিকল্পনা এলেই উৎসগুলো এখানে দেখা যাবে।"</string>
+    <string name="learn_panel_saved_badge">"সংরক্ষিত"</string>
+    <string name="terminal_agent_activity">"এজেন্ট কার্যকলাপ"</string>
+    <string name="terminal_agent_empty">"এজেন্টের টার্মিনাল কমান্ড এখনো নেই। সে shell কমান্ড চালালে সেগুলো এখানে দেখা যাবে।"</string>
+    <string name="terminal_agent_exit">"প্রস্থান কোড %1$d"</string>
+    <string name="terminal_agent_blocked">"নীতির দ্বারা অবরুদ্ধ"</string>
+    <string name="terminal_agent_background">"পটভূমি"</string>
+</resources>

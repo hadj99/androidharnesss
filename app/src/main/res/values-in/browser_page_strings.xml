@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Masukkan alamat web"</string>
+    <string name="browser_page_agent_activity">"Apa yang dilakukan agen"</string>
+    <string name="browser_page_no_activity">"Belum ada apa-apa. Saat agen menjelajah, langkah-langkahnya akan muncul di sini."</string>
+    <string name="learn_panel_title">"Belajar: %1$s"</string>
+    <string name="learn_panel_sources">"Sumber yang akan digunakan"</string>
+    <string name="learn_panel_saved">"%1$d dari %2$d sumber tersimpan"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s berlalu · tersisa sekitar %2$s"</string>
+    <string name="learn_panel_eta_estimating">"%1$s berlalu · memperkirakan sisa waktu…"</string>
+    <string name="learn_panel_all_saved">"Semua %1$d sumber tersimpan — menyelesaikan"</string>
+    <string name="learn_panel_no_sources">"Sumber akan muncul di sini segera setelah rencana guru tiba."</string>
+    <string name="learn_panel_saved_badge">"Tersimpan"</string>
+    <string name="terminal_agent_activity">"Aktivitas agen"</string>
+    <string name="terminal_agent_empty">"Belum ada perintah terminal agen. Saat agen menjalankan perintah shell, perintah itu muncul di sini."</string>
+    <string name="terminal_agent_exit">"kode keluar %1$d"</string>
+    <string name="terminal_agent_blocked">"Diblokir oleh kebijakan"</string>
+    <string name="terminal_agent_background">"latar belakang"</string>
+</resources>

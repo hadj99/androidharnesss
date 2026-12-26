@@ -38,7 +38,11 @@ class ShellBackgroundTool(
             if (remote != null) {
                 val deny = if (ctx.sandboxOff) null else ShellPolicy.denyReason(rawCommand, java.io.File(remote.root), java.io.File(remote.root))
                 if (deny != null) return@withContext ToolResult(false, deny)
-                return@withContext com.androidharness.app.workspace.SshJobs.start(remote, rawCommand)
+                val started = com.androidharness.app.workspace.SshJobs.start(remote, rawCommand)
+                com.androidharness.app.data.AgentTerminalLog.record(
+                    rawCommand, remote.root, ctx.sessionId, started.output, background = true,
+                )
+                return@withContext started
             }
             val cwd = ctx.workspace.shellRoot
                 ?: throw ToolFailure(
@@ -58,6 +62,11 @@ class ShellBackgroundTool(
 
             try {
                 val started = store.start(PluginBinPath.prefix(ctx, command), cwd, ctx.sessionId)
+                com.androidharness.app.data.AgentTerminalLog.record(
+                    command, cwd.path, ctx.sessionId,
+                    "Started background process ${started.entry.id}\nLog: ${started.entry.logPath}",
+                    background = true,
+                )
                 val notes = StringBuilder()
                 npmNote?.let { notes.append(it).append('\n') }
                 if (started.entry.source == "ROOT") notes.append("[note: running via direct root; tied to this root service/app session]\n")

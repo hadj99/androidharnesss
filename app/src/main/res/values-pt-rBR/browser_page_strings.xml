@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browser_page_hint">"Digite um endereço web"</string>
+    <string name="browser_page_agent_activity">"O que o agente está fazendo"</string>
+    <string name="browser_page_no_activity">"Nada ainda. Quando o agente navegar, as etapas dele aparecerão aqui."</string>
+    <string name="learn_panel_title">"Aprendendo %1$s"</string>
+    <string name="learn_panel_sources">"Fontes que ele vai usar"</string>
+    <string name="learn_panel_saved">"%1$d de %2$d fontes salvas"</string>
+    <string name="learn_panel_elapsed_eta">"%1$s decorridos · faltam aprox. %2$s"</string>
+    <string name="learn_panel_eta_estimating">"%1$s decorridos · estimando o tempo restante…"</string>
+    <string name="learn_panel_all_saved">"Todas as %1$d fontes salvas — finalizando"</string>
+    <string name="learn_panel_no_sources">"As fontes aparecerão aqui assim que o plano do professor chegar."</string>
+    <string name="learn_panel_saved_badge">"Salva"</string>
+    <string name="terminal_agent_activity">"Atividade do agente"</string>
+    <string name="terminal_agent_empty">"Nenhum comando de terminal do agente ainda. Quando ele executar comandos de shell, eles aparecerão aqui."</string>
+    <string name="terminal_agent_exit">"saída %1$d"</string>
+    <string name="terminal_agent_blocked">"Bloqueado pela política"</string>
+    <string name="terminal_agent_background">"segundo plano"</string>
+</resources>
